@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Ingestion I2 — Le faux mouvement spontané (rôle DMK).
+"""Ingestion — The Fake Spontaneous Movement (DMK's role).
 
-Lit le corpus JSON produit par le générateur (Madix) dans data/corpus/
-(un fichier par type d'entité, contrats figés 8 déc. 2026) et crée le
-store Relate persistant data/faux-mouvement.rl.
+Reads the JSON corpus produced by the generator (Madix) in data/corpus/
+(one file per entity type, contracts frozen 8 Dec 2026) and builds the
+persistent Relate store data/faux-mouvement.rl.
 
-Modèle figé (anglais) :
+Frozen data model (English):
   (:Account {id, handle, created_at})
   (:Post {id, ts, text})
   (:Link {url})  (:Hashtag {name})  (:Device {id})
@@ -16,10 +16,10 @@ Modèle figé (anglais) :
   (Post)-[:CONTAINS]->(Link)
   (Post)-[:USES]->(Hashtag)
 
-La vérité terrain (is_planted / cluster) ne vit QUE dans
-data/corpus/ground_truth.json — elle n'est jamais écrite dans le graphe.
+Ground truth (is_planted / cluster) lives ONLY in
+data/corpus/ground_truth.json — it is never written into the graph.
 
-Usage :
+Usage:
   python ingest.py --corpus data/corpus --out data/faux-mouvement.rl
   python ingest.py --corpus data/corpus --out data/faux-mouvement.rl --verify
 """
@@ -86,7 +86,7 @@ def ingest(corpus_dir, out_path):
         seen_devices.add(d["id"])
         cur.execute("CREATE (:Device {id: $id})", {"id": d["id"]})
 
-    # Relations — d'abord les liens Post -> entités, puis Account -> Post.
+    # Relationships — first Post -> entity links, then Account -> Post.
     for p in posts:
         cur.execute(
             "MATCH (a:Account {id: $aid}), (p:Post {id: $pid}) "
@@ -158,16 +158,16 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     counts = ingest(args.corpus, args.out)
-    print(f"store écrit : {args.out}")
+    print(f"store written: {args.out}")
     for k, v in counts.items():
         print(f"  {k}: {v}")
     if args.verify:
         nodes, rels = verify(args.out)
-        print("vérification (relecture en read_only) :")
+        print("verification (read_only re-read):")
         for k, v in nodes.items():
-            print(f"  nœuds {k}: {v}")
+            print(f"  nodes {k}: {v}")
         for k, v in rels.items():
-            print(f"  relations {k}: {v}")
+            print(f"  relationships {k}: {v}")
     return 0
 
 

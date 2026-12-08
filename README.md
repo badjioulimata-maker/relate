@@ -1,42 +1,42 @@
 # relate
 
-**Le faux mouvement spontané** : détecter la coordination cachée en ligne.
+**The Fake Spontaneous Movement** (*Le faux mouvement spontané*): detecting hidden online coordination.
 
-Un agent d'investigation qui modélise un réseau social en graphe dans
-Relate (Neo4j) et révèle les campagnes d'amplification artificielles :
-des centaines de comptes qui ont l'air indépendants, mais qui poussent
-le même contenu, en même temps, de la même manière.
+An investigation agent that models a social network as a graph in
+Relate (Neo4j) and exposes artificial amplification campaigns:
+hundreds of accounts that look independent, but push the same content,
+at the same time, in the same way.
 
-> En tableau, ce sont 300 comptes normaux ; en graphe, c'est une seule main.
+> In a table, they are 300 normal accounts; in a graph, they are a single hand.
 
-## Comment on utilise Relate, et pourquoi
+## How we use Relate, and why
 
-Relate est une base graphe **embarquée** : elle tourne comme une bibliothèque
-dans l'application, sans serveur. Le graphe entier tient dans un seul
-fichier persistant, `data/faux-mouvement.rl`, commité dans ce repo — les
-juges l'ouvrent et enquêtent eux-mêmes, sans rien installer d'autre que
-Python. On ne livre jamais en `:memory:` : les données disparaîtraient
-à l'arrêt.
+Relate is an **embedded** graph database: it runs as a library inside
+the application, with no server to deploy. The whole graph lives in a
+single persistent file, `data/faux-mouvement.rl`, committed in this repo —
+judges open it and investigate for themselves, with nothing else to
+install besides Python. We never ship `:memory:`: the data would vanish
+on shutdown.
 
-La coordination n'existe que dans les relations : cibles communes,
-synchronisation, appareils partagés, communauté fermée. C'est exactement
-ce qu'une base graphe est faite pour révéler — 5 requêtes Cypher, une
-par signal, traversées de 2 à 4 sauts.
+Coordination only exists in the relationships: shared targets,
+synchronisation, shared devices, closed community. That is exactly
+what a graph database is built to reveal — 5 Cypher queries, one
+per signal, traversing 2 to 4 hops.
 
-## Lancer en une commande
+## Run in one command
 
 ```bash
 pip install -r requirements.txt
 python ingest.py --corpus data/corpus --out data/faux-mouvement.rl --verify
 ```
 
-`ingest.py` lit le corpus JSON (`data/corpus/`, un fichier par type
-d'entité, graine fixe `20261212`) et crée le store. Le corpus complet
-(673 comptes : 600 organiques + 45 cluster A + 28 cluster B) est gelé
-le 9 déc. au soir ; le mini-corpus actuel (5 comptes) sert juste à
-tester l'ingestion.
+`ingest.py` reads the corpus JSON (`data/corpus/`, one file per entity
+type, fixed seed `20261212`) and builds the store. The full corpus
+(673 accounts: 600 organic + 45 cluster A + 28 cluster B) is frozen
+on the evening of 9 Dec; the current mini-corpus (5 accounts) is only
+there to test ingestion.
 
-## Modèle de données
+## Data model
 
 ```
 (:Account {id, handle, created_at})
@@ -53,15 +53,15 @@ tester l'ingestion.
 (Post)-[:USES]->(Hashtag)
 ```
 
-La vérité terrain (`is_planted` / `cluster`) vit uniquement dans
-`data/corpus/ground_truth.json`, jamais dans le graphe.
+Ground truth (`is_planted` / `cluster`) lives only in
+`data/corpus/ground_truth.json`, never in the graph.
 
-## Équipe
+## Team
 
-- Madix — générateur
-- DMK — ingestion, repo, visualisation
-- mamann — moteur de détection (5 requêtes Cypher)
-- Bathily — agent enquêteur, benchmark, soumission
+- Madix — generator
+- DMK — ingestion, repo, visualization
+- mamann — detection engine (5 Cypher queries)
+- Bathily — investigative agent, benchmark, submission
 
 ## Investigative Agent (`agent/`)
 
@@ -94,4 +94,4 @@ Deterministically evaluates multi-signal verdicts (`score >= score_alerte`) agai
 python -m unittest discover -s tests -v
 ```
 
-Relate by Neo4j Hackathon — clôture 11 déc. 18h PST / 12 déc. 02h Dakar.
+Relate by Neo4j Hackathon — closes 11 Dec 18:00 PST / 12 Dec 02:00 Dakar.
