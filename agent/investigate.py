@@ -45,13 +45,33 @@ _SYSTEM_PROMPT = (
 
 
 def _serialize_tool_result(result: dict[str, Any]) -> str:
-    """Convert a tool result (containing ProofItem dataclasses) into compact JSON."""
-    compact: dict[str, Any] = {}
-    for key, val in result.items():
-        if key == "proofs":
-            compact["proofs"] = [asdict(p) for p in val]
-        else:
-            compact[key] = val
+    """Convert a tool result into a compact JSON summary for the LLM context."""
+    compact: dict[str, Any] = {
+        "tool": result.get("tool"),
+        "source": result.get("source"),
+    }
+    for key in (
+        "roles",
+        "topology",
+        "internal_edges",
+        "external_edges",
+        "internal_ratio",
+        "earliest",
+        "latest",
+        "total_span_seconds",
+        "max_burst_24h",
+    ):
+        if key in result:
+            compact[key] = result[key]
+    compact["proofs"] = [
+        {
+            "signal": p.signal,
+            "graph_path": p.graph_path,
+            "metrics_and_facts": p.metrics_and_facts,
+            "justification": p.justification,
+        }
+        for p in result.get("proofs", [])
+    ]
     return json.dumps(compact, ensure_ascii=False, default=str)
 
 
@@ -131,22 +151,35 @@ def investigate_cluster_llm(
     proofs: list[ProofItem] = []
     tool_calls_made: list[str] = []
     llm_narrative: str | None = None
+    max_turns = max_tool_calls + 2
 
-    while len(tool_calls_made) <= max_tool_calls:
+    for _ in range(max_turns):
         remaining = max_tool_calls - len(tool_calls_made)
+        uncalled_specs = [
+            spec
+            for spec in tool_specs
+            if spec["function"]["name"] not in tool_outputs
+        ]
+        active_tools = uncalled_specs if (remaining > 0 and uncalled_specs) else None
         resp = llm_client.chat_completions(
             messages=messages,
-            tools=tool_specs if remaining > 0 else None,
+            tools=active_tools,
         )
         msg = resp["choices"][0].get("message", {})
         tool_calls = msg.get("tool_calls") or []
 
-        if not tool_calls or remaining <= 0:
+        if not tool_calls or remaining <= 0 or active_tools is None:
             content = (msg.get("content") or "").strip()
             llm_narrative = content or None
             break
 
-        messages.append(msg)
+        messages.append(
+            {
+                "role": "assistant",
+                "content": msg.get("content") or "",
+                "tool_calls": tool_calls,
+            }
+        )
         for call in tool_calls:
             if len(tool_calls_made) >= max_tool_calls:
                 break

@@ -29,6 +29,7 @@ class LLMConfig:
     model: str
     timeout: float = 45.0
     temperature: float = 0.0
+    max_tokens: int = 1024
 
 
 def _is_local_url(url: str) -> bool:
@@ -151,6 +152,7 @@ class OpenAICompatibleClient:
             "model": self.config.model,
             "messages": messages,
             "temperature": self.config.temperature,
+            "max_tokens": self.config.max_tokens,
         }
         if tools:
             payload["tools"] = tools
