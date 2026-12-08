@@ -1,0 +1,122 @@
+[
+  {
+    "account_id": "c0001",
+    "handle": "@coord_alpha",
+    "score": 5,
+    "signals_triggered": [
+      "co_amplification",
+      "synchronisation_fenetres_24h",
+      "appareil_partage",
+      "rafale_creation",
+      "communaute_fermee"
+    ],
+    "cluster": "A",
+    "is_coordinated": true
+  },
+  {
+    "account_id": "c0002",
+    "handle": "@coord_beta",
+    "score": 5,
+    "signals_triggered": [
+      "co_amplification",
+      "synchronisation_fenetres_24h",
+      "appareil_partage",
+      "rafale_creation",
+      "communaute_fermee"
+    ],
+    "cluster": "A",
+    "is_coordinated": true
+  },
+  {
+    "account_id": "c0003",
+    "handle": "@coord_gamma",
+    "score": 5,
+    "signals_triggered": [
+      "co_amplification",
+      "synchronisation_fenetres_24h",
+      "appareil_partage",
+      "rafale_creation",
+      "communaute_fermee"
+    ],
+    "cluster": "A",
+    "is_coordinated": true
+  },
+  {
+    "account_id": "c0004",
+    "handle": "@coord_delta",
+    "score": 5,
+    "signals_triggered": [
+      "co_amplification",
+      "synchronisation_fenetres_24h",
+      "appareil_partage",
+      "rafale_creation",
+      "communaute_fermee"
+    ],
+    "cluster": "A",
+    "is_coordinated": true
+  },
+  {
+    "account_id": "c0005",
+    "handle": "@viral_amina",
+    "score": 1,
+    "signals_triggered": ["co_amplification"],
+    "cluster": null,
+    "is_coordinated": false
+  },
+  {
+    "account_id": "c0006",
+    "handle": "@viral_ibrahim",
+    "score": 1,
+    "signals_triggered": ["co_amplification"],
+    "cluster": null,
+    "is_coordinated": false
+  },
+  {
+    "account_id": "c0007",
+    "handle": "@viral_sokhna",
+    "score": 1,
+    "signals_triggered": ["co_amplification"],
+    "cluster": null,
+    "is_coordinated": false
+  },
+  {
+    "account_id": "c0008",
+    "handle": "@org_ndeye",
+    "score": 0,
+    "signals_triggered": [],
+    "cluster": null,
+    "is_coordinated": false
+  },
+  {
+    "account_id": "c0009",
+    "handle": "@org_ousmane",
+    "score": 0,
+    "signals_triggered": [],
+    "cluster": null,
+    "is_coordinated": false
+  },
+  {
+    "account_id": "c0010",
+    "handle": "@org_mariama",
+    "score": 0,
+    "signals_triggered": [],
+    "cluster": null,
+    "is_coordinated": false
+  },
+  {
+    "account_id": "c0011",
+    "handle": "@org_pape",
+    "score": 0,
+    "signals_triggered": [],
+    "cluster": null,
+    "is_coordinated": false
+  },
+  {
+    "account_id": "c0012",
+    "handle": "@org_binta",
+    "score": 0,
+    "signals_triggered": [],
+    "cluster": null,
+    "is_coordinated": false
+  }
+]

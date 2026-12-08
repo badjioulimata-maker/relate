@@ -1,0 +1,14 @@
+[
+  {"id": "c0001", "handle": "@coord_alpha", "created_at": "2026-12-06T02:00:00"},
+  {"id": "c0002", "handle": "@coord_beta", "created_at": "2026-12-06T02:12:00"},
+  {"id": "c0003", "handle": "@coord_gamma", "created_at": "2026-12-06T02:27:00"},
+  {"id": "c0004", "handle": "@coord_delta", "created_at": "2026-12-06T02:45:00"},
+  {"id": "c0005", "handle": "@viral_amina", "created_at": "2024-05-10T11:20:00"},
+  {"id": "c0006", "handle": "@viral_ibrahim", "created_at": "2024-11-18T16:05:00"},
+  {"id": "c0007", "handle": "@viral_sokhna", "created_at": "2025-04-02T08:45:00"},
+  {"id": "c0008", "handle": "@org_ndeye", "created_at": "2024-01-15T14:30:00"},
+  {"id": "c0009", "handle": "@org_ousmane", "created_at": "2024-07-22T09:10:00"},
+  {"id": "c0010", "handle": "@org_mariama", "created_at": "2025-01-09T19:00:00"},
+  {"id": "c0011", "handle": "@org_pape", "created_at": "2025-06-14T12:15:00"},
+  {"id": "c0012", "handle": "@org_binta", "created_at": "2025-09-30T17:40:00"}
+]

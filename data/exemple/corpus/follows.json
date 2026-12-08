@@ -1,0 +1,20 @@
+[
+  {"source_id": "c0001", "target_id": "c0002"},
+  {"source_id": "c0001", "target_id": "c0003"},
+  {"source_id": "c0001", "target_id": "c0004"},
+  {"source_id": "c0002", "target_id": "c0001"},
+  {"source_id": "c0002", "target_id": "c0003"},
+  {"source_id": "c0002", "target_id": "c0004"},
+  {"source_id": "c0003", "target_id": "c0001"},
+  {"source_id": "c0003", "target_id": "c0002"},
+  {"source_id": "c0003", "target_id": "c0004"},
+  {"source_id": "c0004", "target_id": "c0001"},
+  {"source_id": "c0004", "target_id": "c0002"},
+  {"source_id": "c0004", "target_id": "c0003"},
+  {"source_id": "c0005", "target_id": "c0008"},
+  {"source_id": "c0006", "target_id": "c0009"},
+  {"source_id": "c0007", "target_id": "c0010"},
+  {"source_id": "c0008", "target_id": "c0009"},
+  {"source_id": "c0009", "target_id": "c0010"},
+  {"source_id": "c0011", "target_id": "c0012"}
+]
