@@ -29,7 +29,7 @@ class LLMConfig:
     model: str
     timeout: float = 45.0
     temperature: float = 0.0
-    max_tokens: int = 1024
+    max_tokens: int = 4096
 
 
 def _is_local_url(url: str) -> bool:
@@ -52,6 +52,16 @@ def _resolve_timeout(timeout: float | None, default_value: float) -> float:
     if env_timeout:
         try:
             return float(env_timeout)
+        except ValueError:
+            pass
+    return default_value
+
+
+def _resolve_max_tokens(default_value: int = 4096) -> int:
+    env_max = os.getenv("LLM_MAX_TOKENS")
+    if env_max:
+        try:
+            return int(env_max)
         except ValueError:
             pass
     return default_value
@@ -83,6 +93,7 @@ def resolve_llm_config(
             model=resolved_model,
             timeout=_resolve_timeout(timeout, 120.0 if is_local else 45.0),
             temperature=0.0,
+            max_tokens=_resolve_max_tokens(),
         )
 
     gemini_key = os.getenv("GEMINI_API_KEY")
@@ -93,6 +104,7 @@ def resolve_llm_config(
             model=env_model or "gemini-2.5-flash",
             timeout=_resolve_timeout(timeout, 45.0),
             temperature=0.0,
+            max_tokens=_resolve_max_tokens(),
         )
 
     openai_key = os.getenv("OPENAI_API_KEY")
@@ -103,6 +115,7 @@ def resolve_llm_config(
             model=env_model or "gpt-4o-mini",
             timeout=_resolve_timeout(timeout, 45.0),
             temperature=0.0,
+            max_tokens=_resolve_max_tokens(),
         )
 
     groq_key = os.getenv("GROQ_API_KEY")
@@ -113,6 +126,7 @@ def resolve_llm_config(
             model=env_model or "llama-3.3-70b-versatile",
             timeout=_resolve_timeout(timeout, 45.0),
             temperature=0.0,
+            max_tokens=_resolve_max_tokens(),
         )
 
     return None
