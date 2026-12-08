@@ -282,6 +282,17 @@ def inspect_cluster_propagation(
         "tool": "inspect_cluster_propagation",
         "source": "relate",
         "posts": post_summaries,
+        "posts_authored": [
+            {
+                "post_id": p["post_id"],
+                "author_id": p["author_id"],
+                "shared_by_count": p["sharer_count"],
+            }
+            for p in post_summaries
+        ],
+        "exceeds_global_threshold": any(
+            (p["sharer_count"] - 1) >= thresholds.co_amplification for p in post_summaries
+        ),
         "roles": roles,
         "proofs": proofs,
     }
@@ -400,6 +411,7 @@ def inspect_follow_structure(
         "internal_ratio": internal_ratio,
         "internal_density": internal_density,
         "topology": topology,
+        "exceeds_global_threshold": exceeds,
         "proofs": proofs,
     }
 
@@ -513,6 +525,10 @@ def inspect_shared_devices(
         "tool": "inspect_shared_devices",
         "source": "relate",
         "devices": device_summaries,
+        "exceeds_global_threshold": any(
+            (d["cluster_count"] + d["external_count"]) >= thresholds.appareil_partage
+            for d in device_summaries
+        ),
         "proofs": proofs,
     }
 
@@ -596,7 +612,7 @@ def inspect_creation_timeline(
     status_phrase = (
         f"Exceeds threshold `rafale_creation`={thresholds.rafale_creation}"
         if exceeds
-        else f"Peak of {best_burst_count} creations within 24h (global threshold `rafale_creation`={thresholds.rafale_creation})"
+        else f"Below threshold `rafale_creation`={thresholds.rafale_creation} (observed peak: {best_burst_count} creations within 24h)"
     )
     proof = ProofItem(
         signal="rafale_creation",
@@ -631,6 +647,7 @@ def inspect_creation_timeline(
         "latest": _iso(latest["created_at"]),
         "total_span_seconds": total_span_seconds,
         "max_burst_24h": best_burst_count,
+        "exceeds_global_threshold": exceeds,
         "accounts": [
             {
                 "account_id": r["account_id"],

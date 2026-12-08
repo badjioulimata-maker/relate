@@ -47,7 +47,7 @@
 - **Signal**: `rafale_creation` *(source: relate)*
   - **Part 1 (Relate Path)**: `(:Account {id: "c0001", created_at: "2026-12-06T02:00:00"}) .. (:Account {id: "c0004", created_at: "2026-12-06T02:45:00"})`
   - **Part 2 (Metrics & Facts)**: 4/4 cluster accounts created within a 24h window (total span: 2700 s / 45.0 min, from 2026-12-06T02:00:00 to 2026-12-06T02:45:00). Examples: `c0001` (@coord_alpha), `c0004` (@coord_delta).
-  - **Part 3 (Justification)**: Peak of 4 creations within 24h (global threshold `rafale_creation`=10) read from config/seuils.json; converges with appareil_partage, co_amplification, communaute_fermee, synchronisation_fenetres_24h (score >= score_alerte=3).
+  - **Part 3 (Justification)**: Below threshold `rafale_creation`=10 (observed peak: 4 creations within 24h) read from config/seuils.json; converges with appareil_partage, co_amplification, communaute_fermee, synchronisation_fenetres_24h (score >= score_alerte=3).
 
 #### Per-Account Evidence Details
 

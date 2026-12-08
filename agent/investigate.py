@@ -40,7 +40,11 @@ _SYSTEM_PROMPT = (
     "Call the relevant tools to inspect propagation, follow structure, shared devices, "
     "and creation timeline, then write a concise factual analytical synthesis (4-6 sentences) "
     "in English explaining how the cluster operates. NEVER invent account IDs, numbers, "
-    "timestamps, device IDs, or URLs: cite only exact facts returned by the tools."
+    "timestamps, device IDs, or URLs: cite only exact facts returned by the tools. "
+    "Never claim a threshold is met or exceeded when exceeds_global_threshold is false; "
+    "distinguish clearly between POSTED (authored) and SHARED (amplified) using posts_authored; "
+    "cite only the 5 canonical signal names (co_amplification, synchronisation_fenetres_24h, "
+    "appareil_partage, rafale_creation, communaute_fermee)."
 )
 
 
@@ -52,6 +56,8 @@ def _serialize_tool_result(result: dict[str, Any]) -> str:
     }
     for key in (
         "roles",
+        "posts_authored",
+        "exceeds_global_threshold",
         "topology",
         "internal_edges",
         "external_edges",
