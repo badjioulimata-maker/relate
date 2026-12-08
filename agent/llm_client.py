@@ -101,7 +101,7 @@ def resolve_llm_config(
         return LLMConfig(
             base_url="https://generativelanguage.googleapis.com/v1beta/openai",
             api_key=gemini_key,
-            model=env_model or "gemini-2.5-flash",
+            model=env_model or "gemini-3.5-flash-lite",
             timeout=_resolve_timeout(timeout, 45.0),
             temperature=0.0,
             max_tokens=_resolve_max_tokens(),
