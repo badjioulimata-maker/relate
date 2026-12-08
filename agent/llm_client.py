@@ -1,0 +1,161 @@
+"""Zero-dependency OpenAI-compatible HTTP client for bounded agent tool calling.
+
+Supports local LFM models (Ollama / llama-server), Google Gemini OpenAI-compatible
+endpoint, OpenAI, and Groq using Python's standard library (`urllib.request`).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from typing import Any
+
+from agent.tools import TOOL_REGISTRY
+
+
+class LLMClientError(RuntimeError):
+    """Raised when an LLM API call fails (network, HTTP, timeout, or bad JSON)."""
+
+
+@dataclass(frozen=True)
+class LLMConfig:
+    """Resolved connection parameters for an OpenAI-compatible chat endpoint."""
+
+    base_url: str
+    api_key: str
+    model: str
+    timeout: float = 45.0
+    temperature: float = 0.0
+
+
+def _is_local_url(url: str) -> bool:
+    lowered = url.lower()
+    return "localhost" in lowered or "127.0.0.1" in lowered or "0.0.0.0" in lowered
+
+
+def resolve_llm_config(
+    base_url: str | None = None,
+    model: str | None = None,
+    api_key: str | None = None,
+    timeout: float = 45.0,
+) -> LLMConfig | None:
+    """Resolve LLM configuration from explicit arguments or environment variables.
+
+    Returns None when no provider is configured (triggering deterministic mode).
+    """
+    env_base = base_url or os.getenv("LLM_BASE_URL")
+    env_model = model or os.getenv("LLM_MODEL")
+    env_key = api_key or os.getenv("LLM_API_KEY")
+
+    if env_base:
+        is_local = _is_local_url(env_base)
+        resolved_key = env_key or ("local" if is_local else "")
+        if not resolved_key and not is_local:
+            return None
+        resolved_model = env_model or ("lfm" if is_local else "gpt-4o-mini")
+        return LLMConfig(
+            base_url=env_base.rstrip("/"),
+            api_key=resolved_key,
+            model=resolved_model,
+            timeout=timeout,
+            temperature=0.0,
+        )
+
+    gemini_key = os.getenv("GEMINI_API_KEY")
+    if gemini_key:
+        return LLMConfig(
+            base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+            api_key=gemini_key,
+            model=env_model or "gemini-2.5-flash",
+            timeout=timeout,
+            temperature=0.0,
+        )
+
+    openai_key = os.getenv("OPENAI_API_KEY")
+    if openai_key:
+        return LLMConfig(
+            base_url="https://api.openai.com/v1",
+            api_key=openai_key,
+            model=env_model or "gpt-4o-mini",
+            timeout=timeout,
+            temperature=0.0,
+        )
+
+    groq_key = os.getenv("GROQ_API_KEY")
+    if groq_key:
+        return LLMConfig(
+            base_url="https://api.groq.com/openai/v1",
+            api_key=groq_key,
+            model=env_model or "llama-3.3-70b-versatile",
+            timeout=timeout,
+            temperature=0.0,
+        )
+
+    return None
+
+
+def build_openai_tool_specs() -> list[dict[str, Any]]:
+    """Build concise OpenAI-format tool specs from the bounded TOOL_REGISTRY."""
+    specs: list[dict[str, Any]] = []
+    for name, meta in TOOL_REGISTRY.items():
+        specs.append(
+            {
+                "type": "function",
+                "function": {
+                    "name": name,
+                    "description": meta["description"],
+                    "parameters": meta["parameters"],
+                },
+            }
+        )
+    return specs
+
+
+class OpenAICompatibleClient:
+    """Minimal stdlib HTTP client for `/chat/completions` with tool calling."""
+
+    def __init__(self, config: LLMConfig) -> None:
+        self.config = config
+
+    def chat_completions(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Send a chat completion request and return the parsed JSON response."""
+        url = f"{self.config.base_url.rstrip('/')}/chat/completions"
+        payload: dict[str, Any] = {
+            "model": self.config.model,
+            "messages": messages,
+            "temperature": self.config.temperature,
+        }
+        if tools:
+            payload["tools"] = tools
+            payload["tool_choice"] = "auto"
+
+        body = json.dumps(payload).encode("utf-8")
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.config.api_key}",
+        }
+        req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=self.config.timeout) as resp:
+                raw = resp.read().decode("utf-8")
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:300]
+            raise LLMClientError(f"LLM HTTP {exc.code} from {url}: {detail}") from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise LLMClientError(f"LLM connection failed for {url}: {exc}") from exc
+
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise LLMClientError(f"Invalid JSON returned by LLM endpoint {url}: {exc}") from exc
+
+        if not isinstance(data, dict) or not data.get("choices"):
+            raise LLMClientError(f"Unexpected LLM response structure from {url}: missing choices.")
+        return data

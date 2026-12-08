@@ -5,21 +5,54 @@ Reads verdicts.json, signaux.jsonl, and config/seuils.json through agent/adapter
 queries Relate in read-only mode via the 4 bounded Cypher tools in agent/tools.py,
 and writes a structured Markdown investigation report with 3-part proofs.
 
+Supports two execution modes over the exact same 4 bounded Relate tools:
+  - deterministic: 100% offline, reproducible, zero API keys required.
+  - llm: bounded OpenAI-compatible tool-calling loop (local LFM, Gemini, OpenAI,
+    Groq) with automatic fallback to deterministic mode on any API error.
+
 NEVER reads or imports ground_truth.json.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections import defaultdict
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 from agent.adapter import load_signals, load_thresholds, load_verdicts
 from agent.graph_client import RelateGraphClient
+from agent.llm_client import (
+    LLMClientError,
+    OpenAICompatibleClient,
+    build_openai_tool_specs,
+    resolve_llm_config,
+)
 from agent.models import AccountVerdict, ProofItem, SignalRecord, Thresholds
 from agent.tools import TOOL_REGISTRY, run_tool
+
+_SYSTEM_PROMPT = (
+    "You are a forensic graph investigator analyzing suspected coordinated accounts "
+    "in a Relate (Neo4j) social graph. You ONLY have 4 bounded Relate tools. "
+    "Call the relevant tools to inspect propagation, follow structure, shared devices, "
+    "and creation timeline, then write a concise factual analytical synthesis (4-6 sentences) "
+    "in French explaining how the cluster operates. NEVER invent account IDs, numbers, "
+    "timestamps, device IDs, or URLs: cite only exact facts returned by the tools."
+)
+
+
+def _serialize_tool_result(result: dict[str, Any]) -> str:
+    """Convert a tool result (containing ProofItem dataclasses) into compact JSON."""
+    compact: dict[str, Any] = {}
+    for key, val in result.items():
+        if key == "proofs":
+            compact["proofs"] = [asdict(p) for p in val]
+        else:
+            compact[key] = val
+    return json.dumps(compact, ensure_ascii=False, default=str)
 
 
 def investigate_cluster_deterministic(
@@ -59,6 +92,139 @@ def investigate_cluster_deterministic(
         "roles": roles,
         "tool_outputs": tool_outputs,
         "proofs": proofs,
+        "llm_narrative": None,
+        "tool_calls_made": list(TOOL_REGISTRY.keys()),
+    }
+
+
+def investigate_cluster_llm(
+    cluster_id: str,
+    members: list[AccountVerdict],
+    signals_by_account: dict[str, list[SignalRecord]],
+    client: RelateGraphClient,
+    thresholds: Thresholds,
+    llm_client: OpenAICompatibleClient,
+    max_tool_calls: int = 6,
+) -> dict[str, Any]:
+    """Run a bounded LLM tool-calling loop over the 4 pre-written Relate tools."""
+    account_ids = sorted(m.account_id for m in members)
+    account_set = set(account_ids)
+    cluster_signals: list[SignalRecord] = []
+    triggered_union: set[str] = set()
+    for m in members:
+        cluster_signals.extend(signals_by_account.get(m.account_id, []))
+        triggered_union.update(m.signals_triggered)
+    triggered_tuple = tuple(sorted(triggered_union))
+
+    tool_specs = build_openai_tool_specs()
+    user_brief = (
+        f"Enquête sur le cluster `{cluster_id}` ({len(account_ids)} comptes : "
+        f"{', '.join(account_ids)}). Signaux déclenchés : {', '.join(triggered_tuple) or 'aucun'}. "
+        f"Utilise les outils Relate disponibles pour examiner le cluster puis rédige ta synthèse."
+    )
+    messages: list[dict[str, Any]] = [
+        {"role": "system", "content": _SYSTEM_PROMPT},
+        {"role": "user", "content": user_brief},
+    ]
+
+    tool_outputs: dict[str, dict[str, Any]] = {}
+    proofs: list[ProofItem] = []
+    tool_calls_made: list[str] = []
+    llm_narrative: str | None = None
+
+    while len(tool_calls_made) <= max_tool_calls:
+        remaining = max_tool_calls - len(tool_calls_made)
+        resp = llm_client.chat_completions(
+            messages=messages,
+            tools=tool_specs if remaining > 0 else None,
+        )
+        msg = resp["choices"][0].get("message", {})
+        tool_calls = msg.get("tool_calls") or []
+
+        if not tool_calls or remaining <= 0:
+            content = (msg.get("content") or "").strip()
+            llm_narrative = content or None
+            break
+
+        messages.append(msg)
+        for call in tool_calls:
+            if len(tool_calls_made) >= max_tool_calls:
+                break
+            fn_info = call.get("function") or {}
+            tool_name = fn_info.get("name", "")
+            call_id = call.get("id", f"call_{len(tool_calls_made) + 1}")
+
+            if tool_name not in TOOL_REGISTRY:
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": call_id,
+                        "content": json.dumps(
+                            {"error": f"Tool '{tool_name}' is not allowed."}
+                        ),
+                    }
+                )
+                continue
+
+            # Scope account_ids strictly to verified members of this cluster.
+            scoped_ids = account_ids
+            raw_args = fn_info.get("arguments")
+            if isinstance(raw_args, str):
+                try:
+                    parsed_args = json.loads(raw_args)
+                except json.JSONDecodeError:
+                    parsed_args = {}
+            elif isinstance(raw_args, dict):
+                parsed_args = raw_args
+            else:
+                parsed_args = {}
+
+            requested = parsed_args.get("account_ids")
+            if isinstance(requested, list):
+                filtered = [a for a in requested if isinstance(a, str) and a in account_set]
+                if filtered:
+                    scoped_ids = sorted(set(filtered))
+
+            res = run_tool(
+                name=tool_name,
+                client=client,
+                account_ids=scoped_ids,
+                thresholds=thresholds,
+                fallback_signals=cluster_signals,
+                triggered_signals=triggered_tuple,
+            )
+            tool_calls_made.append(tool_name)
+            tool_outputs[tool_name] = res
+            messages.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": call_id,
+                    "content": _serialize_tool_result(res),
+                }
+            )
+
+    # Guarantee complete deterministic 3-part proofs even if the LLM skipped a tool.
+    for tool_name in TOOL_REGISTRY:
+        if tool_name not in tool_outputs:
+            tool_outputs[tool_name] = run_tool(
+                name=tool_name,
+                client=client,
+                account_ids=account_ids,
+                thresholds=thresholds,
+                fallback_signals=cluster_signals,
+                triggered_signals=triggered_tuple,
+            )
+        proofs.extend(tool_outputs[tool_name].get("proofs", []))
+
+    roles: dict[str, str] = tool_outputs.get("inspect_cluster_propagation", {}).get("roles", {})
+    return {
+        "cluster_id": cluster_id,
+        "members": sorted(members, key=lambda m: (-m.score, m.account_id)),
+        "roles": roles,
+        "tool_outputs": tool_outputs,
+        "proofs": proofs,
+        "llm_narrative": llm_narrative,
+        "tool_calls_made": tool_calls_made,
     }
 
 
@@ -145,7 +311,7 @@ def render_report(
     ]
 
     if warnings_list:
-        lines.append("### Avertissements de chargement (adaptateur)")
+        lines.append("### Avertissements")
         lines.append("")
         for w in warnings_list:
             lines.append(f"- {w}")
@@ -178,6 +344,16 @@ def render_report(
             )
         lines.append("")
 
+        if dossier.get("llm_narrative"):
+            calls = ", ".join(dossier.get("tool_calls_made") or [])
+            lines.append("#### Synthèse analytique (Agent LLM)")
+            lines.append("")
+            if calls:
+                lines.append(f"*Outils Relate appelés par l'agent :* `{calls}`")
+                lines.append("")
+            lines.append(dossier["llm_narrative"])
+            lines.append("")
+
         lines.append("#### Preuves structurées (3 volets)")
         lines.append("")
         if proofs:
@@ -203,6 +379,10 @@ def run_investigation(
     db_path: str | Path | None = None,
     out_path: str | Path = "rapport.md",
     mode: str = "auto",
+    llm_base_url: str | None = None,
+    llm_model: str | None = None,
+    max_tool_calls: int = 6,
+    llm_client: OpenAICompatibleClient | None = None,
 ) -> str:
     """Run the full investigation workflow and write the Markdown report."""
     warnings_list: list[str] = []
@@ -219,28 +399,64 @@ def run_investigation(
         if v.is_coordinated:
             clusters[v.cluster or "non_assigne"].append(v)
 
+    active_llm: OpenAICompatibleClient | None = None
     mode_used = "deterministic"
-    if mode == "llm":
-        warnings_list.append(
-            "Mode LLM demandé mais fournisseur LLM non encore configuré (Étape 4b) ; "
-            "repli automatique sur le mode déterministe."
-        )
-        mode_used = "deterministic (fallback from llm)"
+
+    if mode in ("auto", "llm"):
+        if llm_client is not None:
+            active_llm = llm_client
+            mode_used = f"llm ({llm_client.config.model})"
+        else:
+            cfg = resolve_llm_config(base_url=llm_base_url, model=llm_model)
+            if cfg is not None:
+                active_llm = OpenAICompatibleClient(cfg)
+                mode_used = f"llm ({cfg.model})"
+            elif mode == "llm":
+                warnings_list.append(
+                    "Mode LLM demandé mais aucune configuration LLM détectée "
+                    "(LLM_BASE_URL / GEMINI_API_KEY / OPENAI_API_KEY / GROQ_API_KEY) ; "
+                    "repli automatique sur le mode déterministe."
+                )
+                mode_used = "deterministic (fallback from llm)"
 
     dossiers: list[dict[str, Any]] = []
     with RelateGraphClient(db_path) as client:
         graph_available = client.available
         unavailable_reason = client.unavailable_reason
         for cluster_id in sorted(clusters):
-            dossiers.append(
-                investigate_cluster_deterministic(
+            if active_llm is not None:
+                try:
+                    dossier = investigate_cluster_llm(
+                        cluster_id=cluster_id,
+                        members=clusters[cluster_id],
+                        signals_by_account=signals_by_account,
+                        client=client,
+                        thresholds=thresholds,
+                        llm_client=active_llm,
+                        max_tool_calls=max_tool_calls,
+                    )
+                except (LLMClientError, Exception) as exc:
+                    warnings_list.append(
+                        f"Cluster `{cluster_id}` : erreur LLM ({exc}) ; "
+                        "repli automatique sur le mode déterministe."
+                    )
+                    mode_used = "deterministic (fallback after llm error)"
+                    dossier = investigate_cluster_deterministic(
+                        cluster_id=cluster_id,
+                        members=clusters[cluster_id],
+                        signals_by_account=signals_by_account,
+                        client=client,
+                        thresholds=thresholds,
+                    )
+            else:
+                dossier = investigate_cluster_deterministic(
                     cluster_id=cluster_id,
                     members=clusters[cluster_id],
                     signals_by_account=signals_by_account,
                     client=client,
                     thresholds=thresholds,
                 )
-            )
+            dossiers.append(dossier)
 
     report = render_report(
         verdicts=verdicts,
@@ -280,6 +496,14 @@ def main(argv: list[str] | None = None) -> int:
         default="auto",
         help="Execution mode (default: auto)",
     )
+    parser.add_argument("--llm-base-url", default=None, help="Override LLM_BASE_URL")
+    parser.add_argument("--llm-model", default=None, help="Override LLM_MODEL")
+    parser.add_argument(
+        "--max-tool-calls",
+        type=int,
+        default=6,
+        help="Maximum Relate tool calls per cluster in LLM mode (default: 6)",
+    )
     args = parser.parse_args(argv)
 
     run_investigation(
@@ -289,6 +513,9 @@ def main(argv: list[str] | None = None) -> int:
         db_path=args.db,
         out_path=args.out,
         mode=args.mode,
+        llm_base_url=args.llm_base_url,
+        llm_model=args.llm_model,
+        max_tool_calls=args.max_tool_calls,
     )
     print(f"Rapport écrit : {args.out}")
     return 0
