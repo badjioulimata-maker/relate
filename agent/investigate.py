@@ -397,7 +397,7 @@ def run_investigation(
     clusters: dict[str, list[AccountVerdict]] = defaultdict(list)
     for v in verdicts:
         if v.is_coordinated:
-            clusters[v.cluster or "non_assigne"].append(v)
+            clusters[v.cluster or "unassigned"].append(v)
 
     active_llm: OpenAICompatibleClient | None = None
     mode_used = "deterministic"
