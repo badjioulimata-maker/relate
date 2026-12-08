@@ -381,6 +381,7 @@ def run_investigation(
     mode: str = "auto",
     llm_base_url: str | None = None,
     llm_model: str | None = None,
+    llm_timeout: float | None = None,
     max_tool_calls: int = 6,
     llm_client: OpenAICompatibleClient | None = None,
 ) -> str:
@@ -407,7 +408,11 @@ def run_investigation(
             active_llm = llm_client
             mode_used = f"llm ({llm_client.config.model})"
         else:
-            cfg = resolve_llm_config(base_url=llm_base_url, model=llm_model)
+            cfg = resolve_llm_config(
+                base_url=llm_base_url,
+                model=llm_model,
+                timeout=llm_timeout,
+            )
             if cfg is not None:
                 active_llm = OpenAICompatibleClient(cfg)
                 mode_used = f"llm ({cfg.model})"
@@ -499,6 +504,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--llm-base-url", default=None, help="Override LLM_BASE_URL")
     parser.add_argument("--llm-model", default=None, help="Override LLM_MODEL")
     parser.add_argument(
+        "--llm-timeout",
+        type=float,
+        default=None,
+        help="Override LLM_TIMEOUT in seconds (default: 120 for local/Ollama, 45 for cloud)",
+    )
+    parser.add_argument(
         "--max-tool-calls",
         type=int,
         default=6,
@@ -515,6 +526,7 @@ def main(argv: list[str] | None = None) -> int:
         mode=args.mode,
         llm_base_url=args.llm_base_url,
         llm_model=args.llm_model,
+        llm_timeout=args.llm_timeout,
         max_tool_calls=args.max_tool_calls,
     )
     print(f"Report written: {args.out}")

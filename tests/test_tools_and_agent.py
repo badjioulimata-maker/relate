@@ -10,7 +10,7 @@ from pathlib import Path
 from agent import investigate
 from agent.adapter import load_signals, load_thresholds
 from agent.graph_client import RelateGraphClient
-from agent.llm_client import LLMClientError, LLMConfig
+from agent.llm_client import LLMClientError, LLMConfig, resolve_llm_config
 from agent.tools import TOOL_REGISTRY, run_tool
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -137,6 +137,24 @@ class TestToolsAndAgent(unittest.TestCase):
     def test_investigate_never_imports_ground_truth(self) -> None:
         source = inspect.getsource(investigate)
         self.assertNotIn("load_ground_truth", source)
+
+    def test_resolve_llm_config_lan_ollama_and_timeout(self) -> None:
+        cfg = resolve_llm_config(
+            base_url="http://100.74.239.6:11434/v1",
+            model="lfm3:latest",
+        )
+        self.assertIsNotNone(cfg)
+        assert cfg is not None
+        self.assertEqual(cfg.api_key, "local")
+        self.assertEqual(cfg.timeout, 120.0)
+
+        cfg_custom = resolve_llm_config(
+            base_url="http://100.74.239.6:11434/v1",
+            model="lfm3:latest",
+            timeout=180.0,
+        )
+        assert cfg_custom is not None
+        self.assertEqual(cfg_custom.timeout, 180.0)
 
 
 if __name__ == "__main__":

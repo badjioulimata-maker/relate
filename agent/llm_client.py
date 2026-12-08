@@ -33,14 +33,34 @@ class LLMConfig:
 
 def _is_local_url(url: str) -> bool:
     lowered = url.lower()
-    return "localhost" in lowered or "127.0.0.1" in lowered or "0.0.0.0" in lowered
+    return (
+        "localhost" in lowered
+        or "127.0.0.1" in lowered
+        or "0.0.0.0" in lowered
+        or ":11434" in lowered
+        or "://192.168." in lowered
+        or "://10." in lowered
+        or "://100." in lowered
+    )
+
+
+def _resolve_timeout(timeout: float | None, default_value: float) -> float:
+    if timeout is not None:
+        return float(timeout)
+    env_timeout = os.getenv("LLM_TIMEOUT")
+    if env_timeout:
+        try:
+            return float(env_timeout)
+        except ValueError:
+            pass
+    return default_value
 
 
 def resolve_llm_config(
     base_url: str | None = None,
     model: str | None = None,
     api_key: str | None = None,
-    timeout: float = 45.0,
+    timeout: float | None = None,
 ) -> LLMConfig | None:
     """Resolve LLM configuration from explicit arguments or environment variables.
 
@@ -60,7 +80,7 @@ def resolve_llm_config(
             base_url=env_base.rstrip("/"),
             api_key=resolved_key,
             model=resolved_model,
-            timeout=timeout,
+            timeout=_resolve_timeout(timeout, 120.0 if is_local else 45.0),
             temperature=0.0,
         )
 
@@ -70,7 +90,7 @@ def resolve_llm_config(
             base_url="https://generativelanguage.googleapis.com/v1beta/openai",
             api_key=gemini_key,
             model=env_model or "gemini-2.5-flash",
-            timeout=timeout,
+            timeout=_resolve_timeout(timeout, 45.0),
             temperature=0.0,
         )
 
@@ -80,7 +100,7 @@ def resolve_llm_config(
             base_url="https://api.openai.com/v1",
             api_key=openai_key,
             model=env_model or "gpt-4o-mini",
-            timeout=timeout,
+            timeout=_resolve_timeout(timeout, 45.0),
             temperature=0.0,
         )
 
@@ -90,7 +110,7 @@ def resolve_llm_config(
             base_url="https://api.groq.com/openai/v1",
             api_key=groq_key,
             model=env_model or "llama-3.3-70b-versatile",
-            timeout=timeout,
+            timeout=_resolve_timeout(timeout, 45.0),
             temperature=0.0,
         )
 
