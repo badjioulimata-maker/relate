@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-- **Execution mode**: `deterministic`
+- **Execution mode**: `llm (gemini-3.5-flash-lite)`
 - **Relate database**: `data/exemple/exemple.rl` (connected read-only)
 - **Accounts evaluated**: 12
 - **Accounts flagged as coordinated**: 4
@@ -29,6 +29,12 @@
 | `c0002` | @coord_beta | `source` | 5 | co_amplification, synchronisation_fenetres_24h, appareil_partage, rafale_creation, communaute_fermee |
 | `c0003` | @coord_gamma | `amplifier` | 5 | co_amplification, synchronisation_fenetres_24h, appareil_partage, rafale_creation, communaute_fermee |
 | `c0004` | @coord_delta | `amplifier` | 5 | co_amplification, synchronisation_fenetres_24h, appareil_partage, rafale_creation, communaute_fermee |
+
+#### Analytical Synthesis (LLM Agent)
+
+*Relate tools invoked by agent:* `inspect_cluster_propagation, inspect_follow_structure, inspect_shared_devices, inspect_creation_timeline`
+
+Cluster `A` consists of four accounts (`c0001`, `c0002`, `c0003`, and `c0004`) that form a closed clique structure with 12 internal `FOLLOWS` edges and 0 external edges. All four accounts share a single device (`dev-0001`) and were created within a 45-minute span from 2026-12-06T02:00:00 to 2026-12-06T02:45:00. Regarding propagation, accounts `c0001` and `c0002` authored posts (such as `p0001` containing link `https://example.com/campagne-x` and hashtag `#urgence`), which were amplified across the cluster. While `co_amplification`, `rafale_creation`, and `synchronisation_fenetres_24h` did not exceed global thresholds, `appareil_partage` and `communaute_fermee` exceeded their respective thresholds.
 
 #### Structured Proofs (3-Part Format)
 
