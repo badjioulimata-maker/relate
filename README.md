@@ -1,6 +1,6 @@
 # relate
 
-I2 — **Le faux mouvement spontané** : détecter la coordination cachée en ligne.
+**Le faux mouvement spontané** : détecter la coordination cachée en ligne.
 
 Un agent d'investigation qui modélise un réseau social en graphe dans
 Relate (Neo4j) et révèle les campagnes d'amplification artificielles :
