@@ -31,7 +31,7 @@ class TestBenchmark(unittest.TestCase):
         self.assertEqual(result["naive_single_signal"]["decoy_fp"], 3)
 
         table = format_comparison_table(result)
-        self.assertIn("Leurres innocents accusés à tort", table)
+        self.assertIn("Innocent Decoys Falsely Flagged", table)
         self.assertIn("3/3 (100.0%)", table)
         self.assertIn("0/3 (0.0%)", table)
         self.assertNotIn("accuracy", table.lower())
@@ -57,7 +57,7 @@ class TestBenchmark(unittest.TestCase):
             )
             self.assertFalse(result["has_decoys"])
             table = format_comparison_table(result)
-            self.assertIn("Faux positifs globaux (FPR", table)
+            self.assertIn("Global False Positive Rate (FPR", table)
             self.assertNotIn("accuracy", table.lower())
 
 

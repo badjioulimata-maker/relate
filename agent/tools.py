@@ -72,10 +72,10 @@ def _convergence_note(
     others = [s for s in triggered_signals if s != current_signal]
     if others:
         return (
-            f"converge avec {', '.join(others)} "
+            f"converges with {', '.join(others)} "
             f"(score >= score_alerte={thresholds.score_alerte})"
         )
-    return f"seuil d'alerte global score_alerte={thresholds.score_alerte} (config/seuils.json)"
+    return f"global alert threshold score_alerte={thresholds.score_alerte} (config/seuils.json)"
 
 
 def _filter_signals(
@@ -126,13 +126,13 @@ def inspect_cluster_propagation(
                         f'(:Link {{url: "{sample_url}"}})'
                     ),
                     metrics_and_facts=(
-                        f"{len({s.account_id for s in sigs})} comptes du cluster déclenchent le signal "
-                        f"(valeur max observée : {max(values) if values else 'N/A'}, "
-                        f"liens : {', '.join(urls[:2]) if urls else 'N/A'})."
+                        f"{len({s.account_id for s in sigs})} cluster accounts trigger this signal "
+                        f"(max observed value: {max(values) if values else 'N/A'}, "
+                        f"links: {', '.join(urls[:2]) if urls else 'N/A'})."
                     ),
                     justification=(
-                        f"Référence seuil co_amplification={thresholds.co_amplification} "
-                        f"(config/seuils.json, mode repli signaux.jsonl) ; "
+                        f"Reference threshold co_amplification={thresholds.co_amplification} "
+                        f"(config/seuils.json, signaux.jsonl fallback mode); "
                         f"{_convergence_note('co_amplification', triggered_signals, thresholds)}."
                     ),
                     source="signals_fallback",
@@ -227,7 +227,7 @@ def inspect_cluster_propagation(
     if post_summaries:
         primary = max(post_summaries, key=lambda p: p["sharer_count"])
         link_str = primary["links"][0] if primary["links"] else "N/A"
-        tag_str = f"#{primary['hashtags'][0]}" if primary["hashtags"] else "aucun"
+        tag_str = f"#{primary['hashtags'][0]}" if primary["hashtags"] else "none"
         first_share = primary["shares"][0]
         last_share = primary["shares"][-1]
         sample_sharer = next(
@@ -256,16 +256,16 @@ def inspect_cluster_propagation(
                 signal="co_amplification",
                 graph_path=graph_path,
                 metrics_and_facts=(
-                    f"{len(post_summaries)} post(s) amplifié(s) par le cluster ; sur `{primary['post_id']}` "
-                    f"(lien `{link_str}`, hashtag `{tag_str}`), {primary['sharer_count']} comptes du cluster "
-                    f"partagent en {primary['span_seconds']} s (écart médian : {median_str}). "
-                    f"Exemples : `{first_share['account_id']}` ({first_share['share_ts']}), "
+                    f"{len(post_summaries)} post(s) amplified by the cluster; on `{primary['post_id']}` "
+                    f"(link `{link_str}`, hashtag `{tag_str}`), {primary['sharer_count']} cluster accounts "
+                    f"shared within {primary['span_seconds']} s (median inter-share delta: {median_str}). "
+                    f"Examples: `{first_share['account_id']}` ({first_share['share_ts']}), "
                     f"`{last_share['account_id']}` ({last_share['share_ts']})."
                 ),
                 justification=(
-                    f"Mesure Relate comparée aux seuils `co_amplification`={thresholds.co_amplification} "
-                    f"et `synchronisation_fenetres_24h`={thresholds.synchronisation_fenetres_24h} "
-                    f"(config/seuils.json) ; "
+                    f"Relate measurement compared against `co_amplification`={thresholds.co_amplification} "
+                    f"and `synchronisation_fenetres_24h`={thresholds.synchronisation_fenetres_24h} "
+                    f"(config/seuils.json); "
                     f"{_convergence_note('co_amplification', triggered_signals, thresholds)}."
                 ),
                 source="relate",
@@ -311,12 +311,12 @@ def inspect_follow_structure(
                     signal="communaute_fermee",
                     graph_path=f'(:Account {{id: "{sample.account_id}"}})-[:FOLLOWS]->(:Account)',
                     metrics_and_facts=(
-                        f"{len(sigs)} comptes déclenchent `communaute_fermee` "
-                        f"(ratio interne moyen : {avg_ratio if avg_ratio is not None else 'N/A'})."
+                        f"{len(sigs)} accounts trigger `communaute_fermee` "
+                        f"(mean internal ratio: {avg_ratio if avg_ratio is not None else 'N/A'})."
                     ),
                     justification=(
-                        f"Seuil `communaute_fermee`={thresholds.communaute_fermee} (config/seuils.json, "
-                        f"mode repli signaux.jsonl) ; "
+                        f"Threshold `communaute_fermee`={thresholds.communaute_fermee} (config/seuils.json, "
+                        f"signaux.jsonl fallback mode); "
                         f"{_convergence_note('communaute_fermee', triggered_signals, thresholds)}."
                     ),
                     source="signals_fallback",
@@ -357,26 +357,26 @@ def inspect_follow_structure(
             f"`{e['source_id']}` -> `{e['target_id']}`" for e in internal_edges[:2]
         )
     else:
-        graph_path = f'(:Account {{id: "{account_ids[0]}"}})-[:FOLLOWS]->(:Account) [0 liens internes]'
-        examples = "aucun lien interne"
+        graph_path = f'(:Account {{id: "{account_ids[0]}"}})-[:FOLLOWS]->(:Account) [0 internal edges]'
+        examples = "no internal edges"
 
     exceeds = internal_ratio >= thresholds.communaute_fermee
     status_phrase = (
-        f"Dépasse le seuil `communaute_fermee`={thresholds.communaute_fermee}"
+        f"Exceeds threshold `communaute_fermee`={thresholds.communaute_fermee}"
         if exceeds
-        else f"Sous le seuil `communaute_fermee`={thresholds.communaute_fermee} (topologie `{topology}`)"
+        else f"Below threshold `communaute_fermee`={thresholds.communaute_fermee} (topology `{topology}`)"
     )
     proofs.append(
         ProofItem(
             signal="communaute_fermee",
             graph_path=graph_path,
             metrics_and_facts=(
-                f"{len(internal_edges)} liens `FOLLOWS` internes / {total_outgoing} sortants "
-                f"(ratio interne : {internal_ratio:.2%}, densité interne : {internal_density:.2%}, "
-                f"liens externes : {len(external_edges)}). Exemples : {examples}."
+                f"{len(internal_edges)} internal `FOLLOWS` edges / {total_outgoing} outgoing "
+                f"(internal ratio: {internal_ratio:.2%}, internal density: {internal_density:.2%}, "
+                f"external edges: {len(external_edges)}). Examples: {examples}."
             ),
             justification=(
-                f"{status_phrase} lu dans config/seuils.json ; "
+                f"{status_phrase} read from config/seuils.json; "
                 f"{_convergence_note('communaute_fermee', triggered_signals, thresholds)}."
             ),
             source="relate",
@@ -435,12 +435,12 @@ def inspect_shared_devices(
                         f'(:Device {{id: "{dev_id}"}})'
                     ),
                     metrics_and_facts=(
-                        f"{len({s.account_id for s in sigs})} comptes du cluster signalés sur "
-                        f"appareil(s) partagé(s) ({', '.join(devices_seen[:2]) if devices_seen else 'N/A'})."
+                        f"{len({s.account_id for s in sigs})} cluster accounts flagged on "
+                        f"shared device(s) ({', '.join(devices_seen[:2]) if devices_seen else 'N/A'})."
                     ),
                     justification=(
-                        f"Seuil `appareil_partage`={thresholds.appareil_partage} (config/seuils.json, "
-                        f"mode repli signaux.jsonl) ; "
+                        f"Threshold `appareil_partage`={thresholds.appareil_partage} (config/seuils.json, "
+                        f"signaux.jsonl fallback mode); "
                         f"{_convergence_note('appareil_partage', triggered_signals, thresholds)}."
                     ),
                     source="signals_fallback",
@@ -487,21 +487,21 @@ def inspect_shared_devices(
             total_users = len(cluster_accs) + len(external_accs)
             exceeds = total_users >= thresholds.appareil_partage
             status_phrase = (
-                f"Dépasse le seuil `appareil_partage`={thresholds.appareil_partage}"
+                f"Exceeds threshold `appareil_partage`={thresholds.appareil_partage}"
                 if exceeds
-                else f"Inférieur au seuil `appareil_partage`={thresholds.appareil_partage}"
+                else f"Below threshold `appareil_partage`={thresholds.appareil_partage}"
             )
             proofs.append(
                 ProofItem(
                     signal="appareil_partage",
                     graph_path=graph_path,
                     metrics_and_facts=(
-                        f"{len(cluster_accs)} comptes du cluster partagent `{dev_id}` "
-                        f"(co-utilisateurs hors cluster : {len(external_accs)}). "
-                        f"Exemples : `{a1}` ({h1}), `{a2}` ({h2})."
+                        f"{len(cluster_accs)} cluster accounts share `{dev_id}` "
+                        f"(external co-users outside cluster: {len(external_accs)}). "
+                        f"Examples: `{a1}` ({h1}), `{a2}` ({h2})."
                     ),
                     justification=(
-                        f"{status_phrase} lu dans config/seuils.json ; "
+                        f"{status_phrase} read from config/seuils.json; "
                         f"{_convergence_note('appareil_partage', triggered_signals, thresholds)}."
                     ),
                     source="relate",
@@ -541,12 +541,12 @@ def inspect_creation_timeline(
                         f'created_at: "{ev.get("created_at", "N/A")}"}})'
                     ),
                     metrics_and_facts=(
-                        f"{len(sigs)} comptes du cluster déclenchent `rafale_creation` "
-                        f"(fenêtre : {ev.get('window_start', 'N/A')} -> {ev.get('window_end', 'N/A')})."
+                        f"{len(sigs)} cluster accounts trigger `rafale_creation` "
+                        f"(window: {ev.get('window_start', 'N/A')} -> {ev.get('window_end', 'N/A')})."
                     ),
                     justification=(
-                        f"Seuil `rafale_creation`={thresholds.rafale_creation} (config/seuils.json, "
-                        f"mode repli signaux.jsonl) ; "
+                        f"Threshold `rafale_creation`={thresholds.rafale_creation} (config/seuils.json, "
+                        f"signaux.jsonl fallback mode); "
                         f"{_convergence_note('rafale_creation', triggered_signals, thresholds)}."
                     ),
                     source="signals_fallback",
@@ -594,9 +594,9 @@ def inspect_creation_timeline(
 
     exceeds = best_burst_count >= thresholds.rafale_creation
     status_phrase = (
-        f"Dépasse le seuil `rafale_creation`={thresholds.rafale_creation}"
+        f"Exceeds threshold `rafale_creation`={thresholds.rafale_creation}"
         if exceeds
-        else f"Pic de {best_burst_count} créations en 24 h (seuil global `rafale_creation`={thresholds.rafale_creation})"
+        else f"Peak of {best_burst_count} creations within 24h (global threshold `rafale_creation`={thresholds.rafale_creation})"
     )
     proof = ProofItem(
         signal="rafale_creation",
@@ -605,14 +605,14 @@ def inspect_creation_timeline(
             f'.. (:Account {{id: "{latest["account_id"]}", created_at: "{_iso(latest["created_at"])}"}})'
         ),
         metrics_and_facts=(
-            f"{best_burst_count}/{len(dated)} comptes du cluster créés dans une fenêtre de 24 h "
-            f"(étendue totale : {total_span_seconds} s, soit {total_span_seconds / 60:.1f} min, "
-            f"du {_iso(best_window_start)} au {_iso(best_window_end)}). "
-            f"Exemples : `{earliest['account_id']}` ({earliest['handle']}), "
+            f"{best_burst_count}/{len(dated)} cluster accounts created within a 24h window "
+            f"(total span: {total_span_seconds} s / {total_span_seconds / 60:.1f} min, "
+            f"from {_iso(best_window_start)} to {_iso(best_window_end)}). "
+            f"Examples: `{earliest['account_id']}` ({earliest['handle']}), "
             f"`{latest['account_id']}` ({latest['handle']})."
         ),
         justification=(
-            f"{status_phrase} lu dans config/seuils.json ; "
+            f"{status_phrase} read from config/seuils.json; "
             f"{_convergence_note('rafale_creation', triggered_signals, thresholds)}."
         ),
         source="relate",

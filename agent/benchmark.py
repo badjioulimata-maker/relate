@@ -115,14 +115,14 @@ def format_comparison_table(result: dict[str, Any]) -> str:
     naive_sig = result["naive_signal"]
 
     lines: list[str] = [
-        f"## Benchmark — Multi-signaux Relate (score >= {result['score_alerte']}) "
-        f"vs Détecteur naïf (`{naive_sig}` seule)",
+        f"## Benchmark — Relate Multi-Signal (score >= {result['score_alerte']}) "
+        f"vs Naive Detector (`{naive_sig}` only)",
         "",
-        f"Univers évalué : {result['total_accounts']} comptes "
-        f"({result['coordinated_total']} coordonnés, "
-        f"{multi['decoy_total']} leurres innocents).",
+        f"Evaluated universe: {result['total_accounts']} accounts "
+        f"({result['coordinated_total']} coordinated, "
+        f"{multi['decoy_total']} innocent decoys).",
         "",
-        f"| Métrique | Détecteur naïf (`{naive_sig}`) | Multi-signaux Relate |",
+        f"| Metric | Naive Detector (`{naive_sig}`) | Relate Multi-Signal |",
         "| --- | ---: | ---: |",
     ]
 
@@ -130,29 +130,29 @@ def format_comparison_table(result: dict[str, Any]) -> str:
         naive_decoy = f"{naive['decoy_fp']}/{naive['decoy_total']} ({_pct(naive['decoy_fpr'])})"
         multi_decoy = f"{multi['decoy_fp']}/{multi['decoy_total']} ({_pct(multi['decoy_fpr'])})"
         lines.append(
-            f"| **Leurres innocents accusés à tort (Decoy FPR)** | **{naive_decoy}** | **{multi_decoy}** |"
+            f"| **Innocent Decoys Falsely Flagged (Decoy FPR)** | **{naive_decoy}** | **{multi_decoy}** |"
         )
     else:
         naive_fpr = f"{naive['fp']}/{naive['non_coord_total']} ({_pct(naive['global_fpr'])})"
         multi_fpr = f"{multi['fp']}/{multi['non_coord_total']} ({_pct(multi['global_fpr'])})"
         lines.append(
-            f"| **Faux positifs globaux (FPR — repli sans label leurre)** | **{naive_fpr}** | **{multi_fpr}** |"
+            f"| **Global False Positive Rate (FPR — fallback without decoy labels)** | **{naive_fpr}** | **{multi_fpr}** |"
         )
 
     lines.extend(
         [
-            f"| Précision | {_pct(naive['precision'])} | {_pct(multi['precision'])} |",
-            f"| Rappel | {_pct(naive['recall'])} | {_pct(multi['recall'])} |",
+            f"| Precision | {_pct(naive['precision'])} | {_pct(multi['precision'])} |",
+            f"| Recall | {_pct(naive['recall'])} | {_pct(multi['recall'])} |",
             f"| F1 | {_pct(naive['f1'])} | {_pct(multi['f1'])} |",
-            f"| Vrais positifs (TP) | {naive['tp']} | {multi['tp']} |",
-            f"| Faux positifs (FP) | {naive['fp']} | {multi['fp']} |",
-            f"| Faux négatifs (FN) | {naive['fn']} | {multi['fn']} |",
+            f"| True Positives (TP) | {naive['tp']} | {multi['tp']} |",
+            f"| False Positives (FP) | {naive['fp']} | {multi['fp']} |",
+            f"| False Negatives (FN) | {naive['fn']} | {multi['fn']} |",
         ]
     )
 
     if result["warnings"]:
         lines.append("")
-        lines.append("Avertissements :")
+        lines.append("Warnings:")
         for w in result["warnings"]:
             lines.append(f"- {w}")
 

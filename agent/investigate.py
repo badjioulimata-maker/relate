@@ -39,7 +39,7 @@ _SYSTEM_PROMPT = (
     "in a Relate (Neo4j) social graph. You ONLY have 4 bounded Relate tools. "
     "Call the relevant tools to inspect propagation, follow structure, shared devices, "
     "and creation timeline, then write a concise factual analytical synthesis (4-6 sentences) "
-    "in French explaining how the cluster operates. NEVER invent account IDs, numbers, "
+    "in English explaining how the cluster operates. NEVER invent account IDs, numbers, "
     "timestamps, device IDs, or URLs: cite only exact facts returned by the tools."
 )
 
@@ -118,9 +118,9 @@ def investigate_cluster_llm(
 
     tool_specs = build_openai_tool_specs()
     user_brief = (
-        f"Enquête sur le cluster `{cluster_id}` ({len(account_ids)} comptes : "
-        f"{', '.join(account_ids)}). Signaux déclenchés : {', '.join(triggered_tuple) or 'aucun'}. "
-        f"Utilise les outils Relate disponibles pour examiner le cluster puis rédige ta synthèse."
+        f"Investigate cluster `{cluster_id}` ({len(account_ids)} accounts: "
+        f"{', '.join(account_ids)}). Triggered signals: {', '.join(triggered_tuple) or 'none'}. "
+        f"Use the available Relate tools to examine the cluster, then write your synthesis."
     )
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": _SYSTEM_PROMPT},
@@ -230,10 +230,10 @@ def investigate_cluster_llm(
 
 def _format_proof_md(proof: ProofItem) -> list[str]:
     return [
-        f"- **Signal** : `{proof.signal}` *(source : {proof.source})*",
-        f"  - **Volet 1 (Chemin Relate)** : `{proof.graph_path}`",
-        f"  - **Volet 2 (Mesure & faits)** : {proof.metrics_and_facts}",
-        f"  - **Volet 3 (Justification)** : {proof.justification}",
+        f"- **Signal**: `{proof.signal}` *(source: {proof.source})*",
+        f"  - **Part 1 (Relate Path)**: `{proof.graph_path}`",
+        f"  - **Part 2 (Metrics & Facts)**: {proof.metrics_and_facts}",
+        f"  - **Part 3 (Justification)**: {proof.justification}",
     ]
 
 
@@ -244,8 +244,8 @@ def _format_account_evidence(
     triggered = [s for s in signals if s.triggered]
     if not triggered:
         return (
-            f"- `{member.account_id}` ({member.handle or 'N/A'}) : score `{member.score}`, "
-            f"signaux déclarés : {', '.join(member.signals_triggered) or 'aucun'}."
+            f"- `{member.account_id}` ({member.handle or 'N/A'}): score `{member.score}`, "
+            f"declared signals: {', '.join(member.signals_triggered) or 'none'}."
         )
     parts: list[str] = []
     for sig in triggered:
@@ -286,20 +286,20 @@ def render_report(
     """Render the complete Markdown investigation report."""
     coordinated = [v for v in verdicts if v.is_coordinated]
     lines: list[str] = [
-        "# Rapport d'investigation — Coordination cachée (Relate)",
+        "# Investigation Report — Hidden Coordination (Relate)",
         "",
-        "## Synthèse exécutive",
+        "## Executive Summary",
         "",
-        f"- **Mode d'exécution** : `{mode_used}`",
-        f"- **Base Relate** : `{db_path or 'non fournie'}` "
-        f"({'connectée en lecture seule' if graph_available else f'mode dégradé : {unavailable_reason}'})",
-        f"- **Comptes évalués** : {len(verdicts)}",
-        f"- **Comptes déclarés coordonnés** : {len(coordinated)}",
-        f"- **Clusters détectés** : {len(cluster_dossiers)}",
+        f"- **Execution mode**: `{mode_used}`",
+        f"- **Relate database**: `{db_path or 'not provided'}` "
+        f"({'connected read-only' if graph_available else f'degraded mode: {unavailable_reason}'})",
+        f"- **Accounts evaluated**: {len(verdicts)}",
+        f"- **Accounts flagged as coordinated**: {len(coordinated)}",
+        f"- **Clusters detected**: {len(cluster_dossiers)}",
         "",
-        "### Seuils actifs (`config/seuils.json`)",
+        "### Active Thresholds (`config/seuils.json`)",
         "",
-        "| Paramètre | Seuil |",
+        "| Parameter | Threshold |",
         "| --- | ---: |",
         f"| `score_alerte` | {thresholds.score_alerte} |",
         f"| `co_amplification` | {thresholds.co_amplification} |",
@@ -311,20 +311,20 @@ def render_report(
     ]
 
     if warnings_list:
-        lines.append("### Avertissements")
+        lines.append("### Warnings")
         lines.append("")
         for w in warnings_list:
             lines.append(f"- {w}")
         lines.append("")
 
     if not cluster_dossiers:
-        lines.append("## Résultats par cluster")
+        lines.append("## Cluster Results")
         lines.append("")
-        lines.append("Aucun compte coordonné détecté selon les verdicts fournis.")
+        lines.append("No coordinated accounts detected in the provided verdicts.")
         lines.append("")
         return "\n".join(lines)
 
-    lines.append("## Dossiers par cluster")
+    lines.append("## Cluster Dossiers")
     lines.append("")
     for dossier in cluster_dossiers:
         cid = dossier["cluster_id"]
@@ -332,13 +332,13 @@ def render_report(
         roles: dict[str, str] = dossier["roles"]
         proofs: list[ProofItem] = dossier["proofs"]
 
-        lines.append(f"### Cluster `{cid}` — {len(members)} comptes")
+        lines.append(f"### Cluster `{cid}` — {len(members)} accounts")
         lines.append("")
-        lines.append("| Compte | Handle | Rôle observé | Score | Signaux déclenchés |")
+        lines.append("| Account | Handle | Observed Role | Score | Triggered Signals |")
         lines.append("| --- | --- | --- | ---: | --- |")
         for m in members:
-            role = roles.get(m.account_id, "non déterminé")
-            sigs_str = ", ".join(m.signals_triggered) if m.signals_triggered else "aucun"
+            role = roles.get(m.account_id, "undetermined")
+            sigs_str = ", ".join(m.signals_triggered) if m.signals_triggered else "none"
             lines.append(
                 f"| `{m.account_id}` | {m.handle or 'N/A'} | `{role}` | {m.score} | {sigs_str} |"
             )
@@ -346,24 +346,24 @@ def render_report(
 
         if dossier.get("llm_narrative"):
             calls = ", ".join(dossier.get("tool_calls_made") or [])
-            lines.append("#### Synthèse analytique (Agent LLM)")
+            lines.append("#### Analytical Synthesis (LLM Agent)")
             lines.append("")
             if calls:
-                lines.append(f"*Outils Relate appelés par l'agent :* `{calls}`")
+                lines.append(f"*Relate tools invoked by agent:* `{calls}`")
                 lines.append("")
             lines.append(dossier["llm_narrative"])
             lines.append("")
 
-        lines.append("#### Preuves structurées (3 volets)")
+        lines.append("#### Structured Proofs (3-Part Format)")
         lines.append("")
         if proofs:
             for p in proofs:
                 lines.extend(_format_proof_md(p))
         else:
-            lines.append("- Aucune preuve graphe ou signal disponible pour ce cluster.")
+            lines.append("- No graph or signal proof available for this cluster.")
         lines.append("")
 
-        lines.append("#### Détail des preuves par compte")
+        lines.append("#### Per-Account Evidence Details")
         lines.append("")
         for m in members:
             lines.append(_format_account_evidence(m, signals_by_account.get(m.account_id, [])))
@@ -413,9 +413,9 @@ def run_investigation(
                 mode_used = f"llm ({cfg.model})"
             elif mode == "llm":
                 warnings_list.append(
-                    "Mode LLM demandé mais aucune configuration LLM détectée "
-                    "(LLM_BASE_URL / GEMINI_API_KEY / OPENAI_API_KEY / GROQ_API_KEY) ; "
-                    "repli automatique sur le mode déterministe."
+                    "LLM mode requested but no LLM configuration detected "
+                    "(LLM_BASE_URL / GEMINI_API_KEY / OPENAI_API_KEY / GROQ_API_KEY); "
+                    "falling back automatically to deterministic mode."
                 )
                 mode_used = "deterministic (fallback from llm)"
 
@@ -437,8 +437,8 @@ def run_investigation(
                     )
                 except (LLMClientError, Exception) as exc:
                     warnings_list.append(
-                        f"Cluster `{cluster_id}` : erreur LLM ({exc}) ; "
-                        "repli automatique sur le mode déterministe."
+                        f"Cluster `{cluster_id}`: LLM error ({exc}); "
+                        "falling back automatically to deterministic mode."
                     )
                     mode_used = "deterministic (fallback after llm error)"
                     dossier = investigate_cluster_deterministic(
@@ -517,7 +517,7 @@ def main(argv: list[str] | None = None) -> int:
         llm_model=args.llm_model,
         max_tool_calls=args.max_tool_calls,
     )
-    print(f"Rapport écrit : {args.out}")
+    print(f"Report written: {args.out}")
     return 0
 
 

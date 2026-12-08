@@ -49,7 +49,7 @@ class _MockLLMClient:
                 {
                     "message": {
                         "role": "assistant",
-                        "content": "Le cluster A utilise dev-0001 et amplifie p0001 en rafale.",
+                        "content": "Cluster A shares dev-0001 and amplifies p0001 in a tight burst.",
                     }
                 }
             ]
@@ -117,8 +117,8 @@ class TestToolsAndAgent(unittest.TestCase):
                 llm_client=_MockLLMClient(),
                 max_tool_calls=6,
             )
-            self.assertIn("Synthèse analytique (Agent LLM)", report)
-            self.assertIn("Volet 1 (Chemin Relate)", report)
+            self.assertIn("Analytical Synthesis (LLM Agent)", report)
+            self.assertIn("Part 1 (Relate Path)", report)
             self.assertIn("dev-0001", report)
 
             out_fb = Path(tmp) / "rapport_fb.md"
@@ -132,7 +132,7 @@ class TestToolsAndAgent(unittest.TestCase):
                 llm_client=_FailingLLMClient(),
             )
             self.assertIn("fallback after llm error", report_fb)
-            self.assertIn("Volet 1 (Chemin Relate)", report_fb)
+            self.assertIn("Part 1 (Relate Path)", report_fb)
 
     def test_investigate_never_imports_ground_truth(self) -> None:
         source = inspect.getsource(investigate)

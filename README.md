@@ -63,34 +63,34 @@ La vérité terrain (`is_planted` / `cluster`) vit uniquement dans
 - mamann — moteur de détection (5 requêtes Cypher)
 - Bathily — agent enquêteur, benchmark, soumission
 
-## Agent enquêteur (`agent/`)
+## Investigative Agent (`agent/`)
 
-L'agent ([agent/investigate.py](agent/investigate.py)) consomme `verdicts.json`, `signaux.jsonl` et `config/seuils.json` via un adaptateur unique ([agent/adapter.py](agent/adapter.py), contrat détaillé dans [agent/CONTRAT_ENTREES.md](agent/CONTRAT_ENTREES.md)) et interroge directement la base Relate en lecture seule via 4 outils Cypher bornés ([agent/tools.py](agent/tools.py)) :
+The agent ([agent/investigate.py](agent/investigate.py)) reads `verdicts.json`, `signaux.jsonl`, and `config/seuils.json` through a single adapter layer ([agent/adapter.py](agent/adapter.py), see [agent/CONTRAT_ENTREES.md](agent/CONTRAT_ENTREES.md)) and queries the Relate store in read-only mode via 4 bounded Cypher tools ([agent/tools.py](agent/tools.py)):
 
-1. `inspect_cluster_propagation` — sources `POSTED` vs amplificateurs `SHARED`, écarts en secondes, `Link` et `Hashtag`.
-2. `inspect_follow_structure` — ratio et densité `FOLLOWS` internes vs externes.
-3. `inspect_shared_devices` — pivot `USES_DEVICE` et détection de co-utilisateurs hors cluster.
-4. `inspect_creation_timeline` — chronologie `created_at` et pic de créations sur 24 h.
+1. `inspect_cluster_propagation` — `POSTED` sources vs `SHARED` amplifiers, timing deltas in seconds, `Link` and `Hashtag` targets.
+2. `inspect_follow_structure` — internal vs external `FOLLOWS` ratio and density.
+3. `inspect_shared_devices` — `USES_DEVICE` pivot and detection of co-users outside the cluster.
+4. `inspect_creation_timeline` — `created_at` timeline and peak 24-hour creation burst.
 
-Chaque preuve rendue dans `rapport.md` suit un format structuré en **3 volets** (chemin Relate pointable, mesure chiffrée + exemples exacts, justification par rapport aux seuils de `config/seuils.json`).
+Every proof rendered in `rapport.md` follows a **3-part format** (pointable Relate graph path, quantified metrics + exact examples, normative justification against `config/seuils.json`).
 
-- **Mode déterministe (par défaut hors-ligne, zéro clé API)** : exécute les 4 outils Relate et génère un rapport 100 % reproductible.
-- **Mode agent LLM (optionnel, zéro dépendance pip ajoutée)** : boucle de *tool-calling* bornée (max 6 appels par cluster) compatible OpenAI (`agent/llm_client.py`), avec repli automatique sur le mode déterministe en cas d'erreur :
-  - **LFM local (Ollama / `llama-server`)** : `LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=lfm3 python -m agent.investigate ... --mode llm`
-  - **Gemini** : `GEMINI_API_KEY=... python -m agent.investigate ... --mode llm`
-  - **OpenAI / Groq** : `OPENAI_API_KEY=...` ou `GROQ_API_KEY=...`
+- **Deterministic mode (default offline, zero API key)**: runs all 4 Relate tools and generates a 100% reproducible report.
+- **LLM Agent mode (optional, zero extra pip dependencies)**: bounded OpenAI-compatible tool-calling loop (max 6 tool calls per cluster, `agent/llm_client.py`) with automatic fallback to deterministic mode on any API error:
+  - **Local LFM (Ollama / `llama-server`)**: `LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=lfm3 python -m agent.investigate ... --mode llm`
+  - **Gemini**: `GEMINI_API_KEY=... python -m agent.investigate ... --mode llm`
+  - **OpenAI / Groq**: `OPENAI_API_KEY=...` or `GROQ_API_KEY=...`
 
 ## Benchmark (`agent/benchmark.py`)
 
-Évalue de façon 100 % déterministe les verdicts multi-signaux (`score >= score_alerte`) face à un détecteur naïf mono-signal (`co_amplification` seule) contre `ground_truth.json` (jamais chargé dans Relate ni exposé à l'agent). Métriques : **taux de faux positifs sur les leurres innocents (Decoy FPR)** (repli sur le FPR global si aucun label `leurre`), Précision, Rappel, F1, TP/FP/FN.
+Deterministically evaluates multi-signal verdicts (`score >= score_alerte`) against a naive single-signal baseline (`co_amplification` only) on `ground_truth.json` (never loaded into Relate or exposed to the agent). Metrics: **Innocent Decoys Falsely Flagged (Decoy FPR)** (with explicit fallback to global FPR when no decoy labels are present), Precision, Recall, F1, TP/FP/FN.
 
-## Démonstration rapide et tests
+## Quick Demo and Tests
 
 ```bash
-# Exécuter l'agent enquêteur et le benchmark sur le jeu d'exemple autonome (12 comptes)
+# Run the investigative agent and benchmark on the standalone 12-account example dataset
 ./run.sh --example
 
-# Lancer la suite de tests unitaires
+# Run the unit test suite
 python -m unittest discover -s tests -v
 ```
 
