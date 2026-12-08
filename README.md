@@ -63,4 +63,35 @@ La vérité terrain (`is_planted` / `cluster`) vit uniquement dans
 - mamann — moteur de détection (5 requêtes Cypher)
 - Bathily — agent enquêteur, benchmark, soumission
 
+## Agent enquêteur (`agent/`)
+
+L'agent ([agent/investigate.py](agent/investigate.py)) consomme `verdicts.json`, `signaux.jsonl` et `config/seuils.json` via un adaptateur unique ([agent/adapter.py](agent/adapter.py), contrat détaillé dans [agent/CONTRAT_ENTREES.md](agent/CONTRAT_ENTREES.md)) et interroge directement la base Relate en lecture seule via 4 outils Cypher bornés ([agent/tools.py](agent/tools.py)) :
+
+1. `inspect_cluster_propagation` — sources `POSTED` vs amplificateurs `SHARED`, écarts en secondes, `Link` et `Hashtag`.
+2. `inspect_follow_structure` — ratio et densité `FOLLOWS` internes vs externes.
+3. `inspect_shared_devices` — pivot `USES_DEVICE` et détection de co-utilisateurs hors cluster.
+4. `inspect_creation_timeline` — chronologie `created_at` et pic de créations sur 24 h.
+
+Chaque preuve rendue dans `rapport.md` suit un format structuré en **3 volets** (chemin Relate pointable, mesure chiffrée + exemples exacts, justification par rapport aux seuils de `config/seuils.json`).
+
+- **Mode déterministe (par défaut hors-ligne, zéro clé API)** : exécute les 4 outils Relate et génère un rapport 100 % reproductible.
+- **Mode agent LLM (optionnel, zéro dépendance pip ajoutée)** : boucle de *tool-calling* bornée (max 6 appels par cluster) compatible OpenAI (`agent/llm_client.py`), avec repli automatique sur le mode déterministe en cas d'erreur :
+  - **LFM local (Ollama / `llama-server`)** : `LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=lfm3 python -m agent.investigate ... --mode llm`
+  - **Gemini** : `GEMINI_API_KEY=... python -m agent.investigate ... --mode llm`
+  - **OpenAI / Groq** : `OPENAI_API_KEY=...` ou `GROQ_API_KEY=...`
+
+## Benchmark (`agent/benchmark.py`)
+
+Évalue de façon 100 % déterministe les verdicts multi-signaux (`score >= score_alerte`) face à un détecteur naïf mono-signal (`co_amplification` seule) contre `ground_truth.json` (jamais chargé dans Relate ni exposé à l'agent). Métriques : **taux de faux positifs sur les leurres innocents (Decoy FPR)** (repli sur le FPR global si aucun label `leurre`), Précision, Rappel, F1, TP/FP/FN.
+
+## Démonstration rapide et tests
+
+```bash
+# Exécuter l'agent enquêteur et le benchmark sur le jeu d'exemple autonome (12 comptes)
+./run.sh --example
+
+# Lancer la suite de tests unitaires
+python -m unittest discover -s tests -v
+```
+
 Relate by Neo4j Hackathon — clôture 11 déc. 18h PST / 12 déc. 02h Dakar.
