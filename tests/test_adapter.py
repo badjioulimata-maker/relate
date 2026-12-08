@@ -65,7 +65,7 @@ class TestAdapter(unittest.TestCase):
             p = Path(tmp) / "bad.json"
             p.write_text(json.dumps([{"account_id": "c0001"}]), encoding="utf-8")
             with self.assertRaises(AdapterError):
-                load_verdicts(p, thresholds)
+                load_verdicts(p, thresholds, warnings_out=[])
 
     def test_signals_missing_signal_fails_fast(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

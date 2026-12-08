@@ -83,6 +83,10 @@ class TestToolsAndAgent(unittest.TestCase):
                 self.assertTrue(proof.graph_path)
                 self.assertTrue(proof.metrics_and_facts)
                 self.assertTrue(proof.justification)
+                if name == "inspect_cluster_propagation":
+                    self.assertIn("(:Post", proof.graph_path)
+                    self.assertIn(")<-[:SHARED", proof.graph_path)
+                    self.assertNotIn("Link", proof.graph_path.split("<-[:SHARED")[0])
 
     def test_degraded_mode_without_relate_db(self) -> None:
         thresholds = load_thresholds(REPO_ROOT / "config/seuils.json")

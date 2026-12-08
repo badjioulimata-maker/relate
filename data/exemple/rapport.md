@@ -33,7 +33,7 @@
 #### Preuves structurées (3 volets)
 
 - **Signal** : `co_amplification` *(source : relate)*
-  - **Volet 1 (Chemin Relate)** : `(:Account {id: "c0001"})-[:POSTED]->(:Post {id: "p0001"})-[:CONTAINS]->(:Link {url: "https://example.com/campagne-x"}) <-[:SHARED {ts: "2026-12-08T10:01:00"}]-(:Account {id: "c0001"})`
+  - **Volet 1 (Chemin Relate)** : `(:Account {id: "c0001"})-[:POSTED]->(:Post {id: "p0001"})<-[:SHARED {ts: "2026-12-08T10:01:25"}]-(:Account {id: "c0002"}) ; (:Post {id: "p0001"})-[:CONTAINS]->(:Link {url: "https://example.com/campagne-x"})`
   - **Volet 2 (Mesure & faits)** : 2 post(s) amplifié(s) par le cluster ; sur `p0001` (lien `https://example.com/campagne-x`, hashtag `#urgence`), 4 comptes du cluster partagent en 95 s (écart médian : 30.0 s). Exemples : `c0001` (2026-12-08T10:01:00), `c0004` (2026-12-08T10:02:35).
   - **Volet 3 (Justification)** : Mesure Relate comparée aux seuils `co_amplification`=20 et `synchronisation_fenetres_24h`=3 (config/seuils.json) ; converge avec appareil_partage, communaute_fermee, rafale_creation, synchronisation_fenetres_24h (score >= score_alerte=3).
 - **Signal** : `communaute_fermee` *(source : relate)*

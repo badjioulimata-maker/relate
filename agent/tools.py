@@ -230,15 +230,21 @@ def inspect_cluster_propagation(
         tag_str = f"#{primary['hashtags'][0]}" if primary["hashtags"] else "aucun"
         first_share = primary["shares"][0]
         last_share = primary["shares"][-1]
+        sample_sharer = next(
+            (s for s in primary["shares"] if s["account_id"] != primary["author_id"]),
+            first_share,
+        )
         author_part = (
             f'(:Account {{id: "{primary["author_id"]}"}})-[:POSTED]->'
             if primary["author_id"]
             else ""
         )
         graph_path = (
-            f'{author_part}(:Post {{id: "{primary["post_id"]}"}})-[:CONTAINS]->'
-            f'(:Link {{url: "{link_str}"}}) <-[:SHARED {{ts: "{first_share["share_ts"]}"}}]-'
-            f'(:Account {{id: "{first_share["account_id"]}"}})'
+            f'{author_part}(:Post {{id: "{primary["post_id"]}"}})'
+            f'<-[:SHARED {{ts: "{sample_sharer["share_ts"]}"}}]-'
+            f'(:Account {{id: "{sample_sharer["account_id"]}"}}) ; '
+            f'(:Post {{id: "{primary["post_id"]}"}})-[:CONTAINS]->'
+            f'(:Link {{url: "{link_str}"}})'
         )
         median_str = (
             f"{primary['median_inter_delta_seconds']:.1f} s"
