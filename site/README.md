@@ -14,7 +14,19 @@ cluster highlighted, the evidence for each account, and the benchmark
 
 ## Rebuild the data
 
-Example dataset (current):
+### v1 corpus (current, signal 1 only)
+
+```sh
+python site/build_graph_v1.py
+```
+
+This rebuilds `graph.json` from the v1 store + ground truth, running
+query 01 live against the store. It shows 645 accounts with the 45
+cluster-A accounts flagged on signal 1 alone (score 1/5) — no decoys
+exist in v1. Rebuild after the freeze this evening (discreet cluster +
+decoys) and again once full detection lands.
+
+### Example dataset
 
 ```sh
 python site/build_graph.py

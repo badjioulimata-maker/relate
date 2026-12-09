@@ -46,7 +46,7 @@
 <header>
   <h1>The Fake Spontaneous Movement <span>— in a graph, one hand</span></h1>
   <p>An investigation agent that models a social network as a graph in Relate (Neo4j) and exposes artificial amplification campaigns: accounts that look independent, but push the same content, at the same time, in the same way.</p>
-  <span class="badge" id="dataset-badge">Example dataset — 12 accounts</span>
+  <span class="badge" id="dataset-badge">v1 corpus — 645 accounts</span>
 </header>
 
 <section class="stats" id="stats"></section>
@@ -54,31 +54,31 @@
 <main>
   <div class="card">
     <h2>The network</h2>
-    <p class="hint">Drag nodes to move them. Click a node to see its evidence. Lines are FOLLOWS relationships.</p>
+    <p class="hint">Drag nodes to move them. Click a red node to see its evidence. Lines are FOLLOWS relationships touching the cluster — organic-to-organic follows (8,481) are hidden for readability.</p>
     <canvas id="graph" width="640" height="420"></canvas>
     <div class="legend">
-      <span><i class="dot" style="background:#d62728"></i>Coordinated (score ≥ 3/5)</span>
-      <span><i class="dot" style="background:#e69f00"></i>Decoy — 1 signal, not accused</span>
+      <span><i class="dot" style="background:#d62728"></i>Coordinated (signal 1, score 1/5 so far)</span>
+      <span><i class="dot" style="background:#e69f00"></i>Decoy — none in v1</span>
       <span><i class="dot" style="background:#8a94a6"></i>Organic</span>
     </div>
   </div>
   <div class="card" id="panel">
     <h2>Evidence</h2>
     <p class="hint">Select a node in the graph.</p>
-    <div id="panel-body"><p style="color:#5b6577">Click any account — for example one of the four red nodes — to see why the agent flagged it, signal by signal, with the exact values.</p></div>
+    <div id="panel-body"><p style="color:#5b6577">Click any red node — for example one of the 45 in the centre — to see why the agent flagged it. So far only signal 1 (co-amplification) has been measured; the other 4 signals come with calibration on 10 Dec.</p></div>
   </div>
 </main>
 
 <section class="proofs card">
   <h2>Why the cluster is coordinated — the proof, link by link</h2>
   <ul id="proof-list"></ul>
-  <h2>Benchmark: multi-signal vs naive single-signal</h2>
+  <h2>Benchmark</h2>
   <table id="bench-table"></table>
-  <p style="color:#5b6577; font-size:13px">Naive detection (co-amplification alone) flags all 3 innocent decoys. The multi-signal rule (score ≥ 3/5) flags none of them — and still catches all 4 coordinated accounts.</p>
+  <p style="color:#5b6577; font-size:13px" id="bench-note"></p>
 </section>
 
 <footer>
-  Reproduce it: <code>pip install -r requirements.txt</code> then <code>python ingest.py --corpus data/corpus --out data/faux-mouvement.rl --verify</code> and <code>./run.sh --example</code>. Full report: <code>data/exemple/rapport.md</code>. Repo: <code>badjioulimata-maker/relate</code>.
+  Reproduce it: <code>pip install -r requirements.txt</code> then <code>python ingest.py --corpus data/corpus --out data/faux-mouvement.rl --verify</code>. Detection: <code>queries/01_co_amplification.cypher</code> (signal 1). Full report after calibration, 10 Dec. Repo: <code>badjioulimata-maker/relate</code>.
 </footer>
 
 <script>
@@ -89,9 +89,9 @@ const NAMES = { co_amplification:"Co-amplification", synchronisation_fenetres_24
 function fmt(v){ return (v===undefined||v===null) ? "—" : String(v); }
 function evidenceText(s){
   const e = s.evidence || {};
-  if (s.signal === "co_amplification" && e.url) return "Shared link " + e.url + " with " + (e.co_sharers||[]).length + " other accounts";
+  if (s.signal === "co_amplification" && e.url) return "Shared link " + e.url + " with " + (e.co_sharers||"?") + " other accounts sharing it";
   if (s.signal === "appareil_partage" && e.device_id) return "Device " + e.device_id + " shared with " + (e.co_users||[]).join(", ");
-  if (s.signal === "rafale_creation" && e.window_start) return "Created " + fmt(e.created_at) + ", inside a 45-minute burst of 4 accounts";
+  if (s.signal === "rafale_creation" && e.window_start) return "Created " + fmt(e.created_at) + ", inside a burst of accounts created together";
   if (s.signal === "communaute_fermee") return (e.internal_follows||"?") + " of " + (e.total_follows||"?") + " follows stay inside the cluster";
   if (s.signal === "synchronisation_fenetres_24h" && e.burst_spans_seconds) return "Same content shared in bursts of " + e.burst_spans_seconds.join("s and ") + "s";
   return "";
@@ -100,8 +100,9 @@ function evidenceText(s){
 function showNode(n){
   const el = document.getElementById("panel-body");
   const statusLabel = { coordinated:"Coordinated — flagged", decoy:"Decoy — not accused", organic:"Organic" }[n.status];
-  let html = "<h3>" + n.handle + "</h3><p class='status " + n.status + "'>" + statusLabel + " · score " + n.score + "/5</p>";
+  let html = "<h3>" + n.handle + "</h3><p class='status " + n.status + "'>" + statusLabel + " · score " + n.score + "/" + (n.score_max || 5) + "</p>";
   html += "<p style='font-size:13px;color:#5b6577'>Account " + n.id + (n.cluster ? " · cluster " + n.cluster : "") + "<br>Created " + fmt(n.created_at) + "</p>";
+  if (n.status === "coordinated") html += "<p style='font-size:13px'>Score 1/5 so far: only signal 1 has been measured on the v1 corpus. Signals 2–5 come with calibration on 10 Dec.</p>";
   if (!n.signals.length) html += "<p>No signal triggered.</p>";
   n.signals.forEach(s => {
     html += "<div class='sig'><b>" + (NAMES[s.signal] || s.signal) + " — value " + fmt(s.value) + "</b><span>" + evidenceText(s) + "</span></div>";
@@ -111,84 +112,93 @@ function showNode(n){
 }
 
 function renderStats(g){
-  const m = g.meta;
-  document.getElementById("dataset-badge").textContent = "Dataset: " + m.dataset + " — full 673-account corpus lands 9 Dec";
+  const m = g.meta, b = g.benchmark.signal_1_only;
+  document.getElementById("dataset-badge").textContent = "Dataset: " + m.dataset + " — signal 1 only, full detection pending";
   document.getElementById("stats").innerHTML =
     stat(m.accounts, "accounts in the graph") + stat(m.coordinated, "coordinated (cluster A)") +
-    stat(m.decoys, "innocent decoys") + stat("100%", "precision · multi-signal") +
-    stat("0/3", "decoys falsely flagged");
+    stat(m.decoys, "innocent decoys in v1") + stat(Math.round(b.precision*100) + "%", "precision · signal 1") +
+    stat(b.fp + " FP", "false positives · signal 1");
   function stat(v, l){ return "<div class='stat'><b>" + v + "</b><span>" + l + "</span></div>"; }
 }
 
 function renderProofs(g){
-  const b = g.benchmark;
+  const coord = g.nodes.filter(n => n.status === "coordinated");
+  const byId = {}; g.nodes.forEach(n => byId[n.id] = n);
+  const internal = g.edges.filter(e => byId[e.source] && byId[e.target] && byId[e.source].status === "coordinated" && byId[e.target].status === "coordinated").length;
+  const outward = g.edges.filter(e => byId[e.source] && byId[e.target] && byId[e.source].status === "coordinated" && byId[e.target].status !== "coordinated").length;
+  const created = coord.map(n => n.created_at).filter(Boolean).sort();
+  const linkCount = {};
+  coord.forEach(n => n.shared_links.forEach(u => linkCount[u] = (linkCount[u] || 0) + 1));
+  const topLinks = Object.entries(linkCount).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const maxCo = Math.max.apply(null, coord.map(n => (n.signals[0] || {}).value || 0));
+  const devs = Object.entries(g.meta.devices_planted || {});
   document.getElementById("proof-list").innerHTML =
-    "<li><b>Same link, same minutes.</b> 7 accounts shared <code>https://example.com/campagne-x</code>; the 4 coordinated ones did it in bursts of 95s and 80s.</li>" +
-    "<li><b>Created together.</b> The 4 coordinated accounts were created on 6 Dec between 02:00 and 02:45 — a 45-minute burst.</li>" +
-    "<li><b>One device.</b> All 4 coordinated accounts connect from <code>dev-0001</code>; every other account has its own device.</li>" +
-    "<li><b>Closed community.</b> Each coordinated account follows the other 3 and nobody outside — 3/3 follows stay inside the cluster.</li>" +
-    "<li><b>The decoys stop at 1 signal.</b> 3 viral accounts shared the same link once, but were created months apart, on different devices, and follow outsiders — score 1/5, not accused.</li>";
+    "<li><b>Same links, same cluster.</b> " + topLinks.length + " links were each shared by " + topLinks[0][1] + " of the 45 accounts — up to " + maxCo + " accounts sharing one link.</li>" +
+    "<li><b>Created together.</b> The 45 accounts were created between " + (created[0] || "?") + " and " + (created[created.length-1] || "?") + ".</li>" +
+    "<li><b>Closed community.</b> " + internal + " follows stay inside the cluster, only " + outward + " point outward — and no organic account follows into it.</li>" +
+    (devs.length ? "<li><b>Shared devices.</b> The 45 accounts use only " + devs.length + " devices (" + devs.map(d => d[0] + ": " + d[1]).join(", ") + ").</li>" : "") +
+    "<li><b>No decoys in v1.</b> The discreet cluster and the decoys arrive with the freeze, this evening — the graph will be rebuilt then.</li>";
+  const b = g.benchmark;
   document.getElementById("bench-table").innerHTML =
-    "<tr><th>Metric</th><th class='num'>Naive (1 signal)</th><th class='num'>Multi-signal (≥ 3/5)</th></tr>" +
-    "<tr><td>Precision</td><td class='num'>" + Math.round(b.naive_single_signal.precision*100) + "%</td><td class='num'>" + Math.round(b.multi_signal.precision*100) + "%</td></tr>" +
-    "<tr><td>Recall</td><td class='num'>" + Math.round(b.naive_single_signal.recall*100) + "%</td><td class='num'>" + Math.round(b.multi_signal.recall*100) + "%</td></tr>" +
-    "<tr><td>Decoys falsely flagged</td><td class='num'>" + b.naive_single_signal.decoy_fpr + "</td><td class='num'>" + b.multi_signal.decoy_fpr + "</td></tr>";
+    "<tr><th>Metric</th><th class='num'>Signal 1 alone (v1)</th><th class='num'>Multi-signal (≥ 3/5)</th></tr>" +
+    "<tr><td>Precision</td><td class='num'>" + Math.round(b.signal_1_only.precision*100) + "%</td><td class='num'>—</td></tr>" +
+    "<tr><td>Recall</td><td class='num'>" + Math.round(b.signal_1_only.recall*100) + "%</td><td class='num'>—</td></tr>" +
+    "<tr><td>Accounts flagged</td><td class='num'>" + b.signal_1_only.flagged + " (45 planted)</td><td class='num'>—</td></tr>" +
+    "<tr><td>False positives</td><td class='num'>" + b.signal_1_only.fp + "</td><td class='num'>—</td></tr>";
+  document.getElementById("bench-note").textContent = b.multi_signal_note + " On the 12-account example the multi-signal rule reached 100% precision/recall with 0 decoys flagged, against 57% precision for the naive single-signal rule.";
 }
 
-// --- small force layout on canvas ---
+// --- static layout for 645 nodes: cluster in the centre, organics in a ring ---
 let nodes = [], edges = [], selected = null, drag = null;
 function layout(g){
   const box = document.getElementById("graph");
-  const W = box.width, H = box.height;
-  nodes = g.nodes.map((n, i) => {
-    const angle = (i / g.nodes.length) * Math.PI * 2;
-    const ring = n.status === "coordinated" ? 70 : 150;
-    return { ...n, x: W/2 + Math.cos(angle)*ring, y: H/2 + Math.sin(angle)*ring*0.8, vx:0, vy:0 };
+  const W = box.width, H = box.height, cx = W/2, cy = H/2;
+  const coord = g.nodes.filter(n => n.status === "coordinated");
+  const org = g.nodes.filter(n => n.status !== "coordinated");
+  nodes = [];
+  coord.forEach((n, i) => {
+    const angle = (i / coord.length) * Math.PI * 2;
+    const ring = 25 + (i % 3) * 28;
+    nodes.push({ ...n, x: cx + Math.cos(angle)*ring, y: cy + Math.sin(angle)*ring*0.85, r: 6 });
+  });
+  org.forEach((n, i) => {
+    const angle = (i / org.length) * Math.PI * 2 + 0.35;
+    const ring = 165 + ((i * 37) % 60);
+    nodes.push({ ...n, x: cx + Math.cos(angle)*ring, y: cy + Math.sin(angle)*ring*0.62, r: 2.5 });
   });
   const byId = {}; nodes.forEach(n => byId[n.id] = n);
   edges = g.edges.map(e => ({ a: byId[e.source], b: byId[e.target] })).filter(e => e.a && e.b);
-  function step(){
-    for (const n of nodes){ n.vx *= 0.85; n.vy *= 0.85; }
-    for (let i=0;i<nodes.length;i++) for (let j=i+1;j<nodes.length;j++){
-      const a=nodes[i], b=nodes[j]; let dx=a.x-b.x, dy=a.y-b.y; let d=Math.hypot(dx,dy)||1;
-      const f=Math.min(900/(d*d), 2); a.vx+=dx/d*f; a.vy+=dy/d*f; b.vx-=dx/d*f; b.vy-=dy/d*f;
-    }
-    for (const e of edges){
-      let dx=e.b.x-e.a.x, dy=e.b.y-e.a.y; let d=Math.hypot(dx,dy)||1;
-      const f=(d-90)*0.02; e.a.vx+=dx/d*f; e.a.vy+=dy/d*f; e.b.vx-=dx/d*f; e.b.vy-=dy/d*f;
-    }
-    for (const n of nodes){
-      n.vx += (W/2-n.x)*0.002; n.vy += (H/2-n.y)*0.002;
-      if (n !== drag){ n.x+=n.vx; n.y+=n.vy; }
-      n.x=Math.max(24,Math.min(W-24,n.x)); n.y=Math.max(24,Math.min(H-24,n.y));
-    }
-    draw(); requestAnimationFrame(step);
-  }
   function draw(){
     const c = box.getContext("2d"); c.clearRect(0,0,W,H);
-    c.strokeStyle="#cbd5e1"; c.lineWidth=1;
-    for (const e of edges){ c.beginPath(); c.moveTo(e.a.x,e.a.y); c.lineTo(e.b.x,e.b.y); c.stroke(); }
+    c.strokeStyle = "rgba(203,213,225,0.55)"; c.lineWidth = 1;
+    c.beginPath();
+    for (const e of edges){ c.moveTo(e.a.x, e.a.y); c.lineTo(e.b.x, e.b.y); }
+    c.stroke();
     for (const n of nodes){
-      c.beginPath(); c.arc(n.x,n.y, n===selected?15:11, 0, Math.PI*2);
-      c.fillStyle=COLORS[n.status]; c.fill();
+      c.beginPath(); c.arc(n.x, n.y, n===selected ? n.r+3 : n.r, 0, Math.PI*2);
+      c.fillStyle = COLORS[n.status]; c.fill();
       if (n===selected){ c.lineWidth=3; c.strokeStyle="#1a2233"; c.stroke(); }
-      c.fillStyle="#1a2233"; c.font="12px system-ui"; c.fillText(n.handle, n.x+14, n.y+4);
+    }
+    if (selected){
+      c.fillStyle="#1a2233"; c.font="bold 13px system-ui";
+      c.fillText(selected.handle, Math.min(selected.x+12, W-140), Math.max(selected.y-10, 14));
     }
   }
   box.addEventListener("pointerdown", ev => {
     const r=box.getBoundingClientRect();
     const mx=(ev.clientX-r.left)*(box.width/r.width), my=(ev.clientY-r.top)*(box.height/r.height);
-    drag = nodes.find(n => Math.hypot(n.x-mx,n.y-my) < 18) || null;
-    if (drag){ selected=drag; showNode(drag); }
+    drag = nodes.find(n => Math.hypot(n.x-mx,n.y-my) < Math.max(10, n.r+6)) || null;
+    if (drag){ selected=drag; showNode(drag); draw(); }
   });
   box.addEventListener("pointermove", ev => {
     if (!drag) return;
     const r=box.getBoundingClientRect();
     drag.x=(ev.clientX-r.left)*(box.width/r.width); drag.y=(ev.clientY-r.top)*(box.height/r.height);
-    drag.vx=0; drag.vy=0;
+    drag.x=Math.max(8,Math.min(W-8,drag.x)); drag.y=Math.max(8,Math.min(H-8,drag.y));
+    draw();
   });
   window.addEventListener("pointerup", () => drag=null);
-  step();
+  draw();
 }
 
 fetch("graph.json").then(r => r.json()).then(g => {
