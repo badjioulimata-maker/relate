@@ -1,0 +1,611 @@
+{
+  "meta": {
+    "dataset": "example (12 accounts)",
+    "accounts": 12,
+    "coordinated": 4,
+    "decoys": 3,
+    "organic": 5
+  },
+  "nodes": [
+    {
+      "id": "c0001",
+      "handle": "@coord_alpha",
+      "created_at": "2026-12-06 02:00:00+00:00",
+      "status": "coordinated",
+      "cluster": "A",
+      "score": 5,
+      "signals": [
+        {
+          "signal": "co_amplification",
+          "value": 6,
+          "evidence": {
+            "url": "https://example.com/campagne-x",
+            "post_ids": [
+              "p0001",
+              "p0002"
+            ],
+            "co_sharers": [
+              "c0002",
+              "c0003",
+              "c0004",
+              "c0005",
+              "c0006",
+              "c0007"
+            ]
+          }
+        },
+        {
+          "signal": "synchronisation_fenetres_24h",
+          "value": 2,
+          "evidence": {
+            "post_ids": [
+              "p0001",
+              "p0002"
+            ],
+            "share_timestamps": [
+              "2026-12-08T10:01:00",
+              "2026-12-08T14:00:40"
+            ],
+            "burst_spans_seconds": [
+              95,
+              80
+            ]
+          }
+        },
+        {
+          "signal": "appareil_partage",
+          "value": 4,
+          "evidence": {
+            "device_id": "dev-0001",
+            "co_users": [
+              "c0002",
+              "c0003",
+              "c0004"
+            ]
+          }
+        },
+        {
+          "signal": "rafale_creation",
+          "value": 4,
+          "evidence": {
+            "created_at": "2026-12-06T02:00:00",
+            "window_start": "2026-12-06T02:00:00",
+            "window_end": "2026-12-06T02:45:00",
+            "span_seconds": 2700
+          }
+        },
+        {
+          "signal": "communaute_fermee",
+          "value": 1.0,
+          "evidence": {
+            "internal_follows": 3,
+            "total_follows": 3,
+            "targets": [
+              "c0002",
+              "c0003",
+              "c0004"
+            ]
+          }
+        }
+      ],
+      "shared_links": [
+        "https://example.com/campagne-x"
+      ]
+    },
+    {
+      "id": "c0002",
+      "handle": "@coord_beta",
+      "created_at": "2026-12-06 02:12:00+00:00",
+      "status": "coordinated",
+      "cluster": "A",
+      "score": 5,
+      "signals": [
+        {
+          "signal": "co_amplification",
+          "value": 6,
+          "evidence": {
+            "url": "https://example.com/campagne-x",
+            "post_ids": [
+              "p0001",
+              "p0002"
+            ],
+            "co_sharers": [
+              "c0001",
+              "c0003",
+              "c0004",
+              "c0005",
+              "c0006",
+              "c0007"
+            ]
+          }
+        },
+        {
+          "signal": "synchronisation_fenetres_24h",
+          "value": 2,
+          "evidence": {
+            "post_ids": [
+              "p0001",
+              "p0002"
+            ],
+            "share_timestamps": [
+              "2026-12-08T10:01:25",
+              "2026-12-08T14:01:05"
+            ],
+            "burst_spans_seconds": [
+              95,
+              80
+            ]
+          }
+        },
+        {
+          "signal": "appareil_partage",
+          "value": 4,
+          "evidence": {
+            "device_id": "dev-0001",
+            "co_users": [
+              "c0001",
+              "c0003",
+              "c0004"
+            ]
+          }
+        },
+        {
+          "signal": "rafale_creation",
+          "value": 4,
+          "evidence": {
+            "created_at": "2026-12-06T02:12:00",
+            "window_start": "2026-12-06T02:00:00",
+            "window_end": "2026-12-06T02:45:00",
+            "span_seconds": 2700
+          }
+        },
+        {
+          "signal": "communaute_fermee",
+          "value": 1.0,
+          "evidence": {
+            "internal_follows": 3,
+            "total_follows": 3,
+            "targets": [
+              "c0001",
+              "c0003",
+              "c0004"
+            ]
+          }
+        }
+      ],
+      "shared_links": [
+        "https://example.com/campagne-x"
+      ]
+    },
+    {
+      "id": "c0003",
+      "handle": "@coord_gamma",
+      "created_at": "2026-12-06 02:27:00+00:00",
+      "status": "coordinated",
+      "cluster": "A",
+      "score": 5,
+      "signals": [
+        {
+          "signal": "co_amplification",
+          "value": 6,
+          "evidence": {
+            "url": "https://example.com/campagne-x",
+            "post_ids": [
+              "p0001",
+              "p0002"
+            ],
+            "co_sharers": [
+              "c0001",
+              "c0002",
+              "c0004",
+              "c0005",
+              "c0006",
+              "c0007"
+            ]
+          }
+        },
+        {
+          "signal": "synchronisation_fenetres_24h",
+          "value": 2,
+          "evidence": {
+            "post_ids": [
+              "p0001",
+              "p0002"
+            ],
+            "share_timestamps": [
+              "2026-12-08T10:01:55",
+              "2026-12-08T14:01:30"
+            ],
+            "burst_spans_seconds": [
+              95,
+              80
+            ]
+          }
+        },
+        {
+          "signal": "appareil_partage",
+          "value": 4,
+          "evidence": {
+            "device_id": "dev-0001",
+            "co_users": [
+              "c0001",
+              "c0002",
+              "c0004"
+            ]
+          }
+        },
+        {
+          "signal": "rafale_creation",
+          "value": 4,
+          "evidence": {
+            "created_at": "2026-12-06T02:27:00",
+            "window_start": "2026-12-06T02:00:00",
+            "window_end": "2026-12-06T02:45:00",
+            "span_seconds": 2700
+          }
+        },
+        {
+          "signal": "communaute_fermee",
+          "value": 1.0,
+          "evidence": {
+            "internal_follows": 3,
+            "total_follows": 3,
+            "targets": [
+              "c0001",
+              "c0002",
+              "c0004"
+            ]
+          }
+        }
+      ],
+      "shared_links": [
+        "https://example.com/campagne-x"
+      ]
+    },
+    {
+      "id": "c0004",
+      "handle": "@coord_delta",
+      "created_at": "2026-12-06 02:45:00+00:00",
+      "status": "coordinated",
+      "cluster": "A",
+      "score": 5,
+      "signals": [
+        {
+          "signal": "co_amplification",
+          "value": 6,
+          "evidence": {
+            "url": "https://example.com/campagne-x",
+            "post_ids": [
+              "p0001",
+              "p0002"
+            ],
+            "co_sharers": [
+              "c0001",
+              "c0002",
+              "c0003",
+              "c0005",
+              "c0006",
+              "c0007"
+            ]
+          }
+        },
+        {
+          "signal": "synchronisation_fenetres_24h",
+          "value": 2,
+          "evidence": {
+            "post_ids": [
+              "p0001",
+              "p0002"
+            ],
+            "share_timestamps": [
+              "2026-12-08T10:02:35",
+              "2026-12-08T14:02:00"
+            ],
+            "burst_spans_seconds": [
+              95,
+              80
+            ]
+          }
+        },
+        {
+          "signal": "appareil_partage",
+          "value": 4,
+          "evidence": {
+            "device_id": "dev-0001",
+            "co_users": [
+              "c0001",
+              "c0002",
+              "c0003"
+            ]
+          }
+        },
+        {
+          "signal": "rafale_creation",
+          "value": 4,
+          "evidence": {
+            "created_at": "2026-12-06T02:45:00",
+            "window_start": "2026-12-06T02:00:00",
+            "window_end": "2026-12-06T02:45:00",
+            "span_seconds": 2700
+          }
+        },
+        {
+          "signal": "communaute_fermee",
+          "value": 1.0,
+          "evidence": {
+            "internal_follows": 3,
+            "total_follows": 3,
+            "targets": [
+              "c0001",
+              "c0002",
+              "c0003"
+            ]
+          }
+        }
+      ],
+      "shared_links": [
+        "https://example.com/campagne-x"
+      ]
+    },
+    {
+      "id": "c0005",
+      "handle": "@viral_amina",
+      "created_at": "2024-05-10 11:20:00+00:00",
+      "status": "decoy",
+      "cluster": null,
+      "score": 1,
+      "signals": [
+        {
+          "signal": "co_amplification",
+          "value": 6,
+          "evidence": {
+            "url": "https://example.com/campagne-x",
+            "post_ids": [
+              "p0001"
+            ],
+            "co_sharers": [
+              "c0001",
+              "c0002",
+              "c0003",
+              "c0004",
+              "c0006",
+              "c0007"
+            ]
+          }
+        }
+      ],
+      "shared_links": [
+        "https://example.com/campagne-x"
+      ]
+    },
+    {
+      "id": "c0006",
+      "handle": "@viral_ibrahim",
+      "created_at": "2024-11-18 16:05:00+00:00",
+      "status": "decoy",
+      "cluster": null,
+      "score": 1,
+      "signals": [
+        {
+          "signal": "co_amplification",
+          "value": 6,
+          "evidence": {
+            "url": "https://example.com/campagne-x",
+            "post_ids": [
+              "p0001"
+            ],
+            "co_sharers": [
+              "c0001",
+              "c0002",
+              "c0003",
+              "c0004",
+              "c0005",
+              "c0007"
+            ]
+          }
+        }
+      ],
+      "shared_links": [
+        "https://example.com/campagne-x"
+      ]
+    },
+    {
+      "id": "c0007",
+      "handle": "@viral_sokhna",
+      "created_at": "2025-04-02 08:45:00+00:00",
+      "status": "decoy",
+      "cluster": null,
+      "score": 1,
+      "signals": [
+        {
+          "signal": "co_amplification",
+          "value": 6,
+          "evidence": {
+            "url": "https://example.com/campagne-x",
+            "post_ids": [
+              "p0001"
+            ],
+            "co_sharers": [
+              "c0001",
+              "c0002",
+              "c0003",
+              "c0004",
+              "c0005",
+              "c0006"
+            ]
+          }
+        }
+      ],
+      "shared_links": [
+        "https://example.com/campagne-x"
+      ]
+    },
+    {
+      "id": "c0008",
+      "handle": "@org_ndeye",
+      "created_at": "2024-01-15 14:30:00+00:00",
+      "status": "organic",
+      "cluster": null,
+      "score": 0,
+      "signals": [],
+      "shared_links": []
+    },
+    {
+      "id": "c0009",
+      "handle": "@org_ousmane",
+      "created_at": "2024-07-22 09:10:00+00:00",
+      "status": "organic",
+      "cluster": null,
+      "score": 0,
+      "signals": [],
+      "shared_links": [
+        "https://example.com/sport-dakar"
+      ]
+    },
+    {
+      "id": "c0010",
+      "handle": "@org_mariama",
+      "created_at": "2025-01-09 19:00:00+00:00",
+      "status": "organic",
+      "cluster": null,
+      "score": 0,
+      "signals": [],
+      "shared_links": [
+        "https://example.com/meteo-dakar"
+      ]
+    },
+    {
+      "id": "c0011",
+      "handle": "@org_pape",
+      "created_at": "2025-06-14 12:15:00+00:00",
+      "status": "organic",
+      "cluster": null,
+      "score": 0,
+      "signals": [],
+      "shared_links": []
+    },
+    {
+      "id": "c0012",
+      "handle": "@org_binta",
+      "created_at": "2025-09-30 17:40:00+00:00",
+      "status": "organic",
+      "cluster": null,
+      "score": 0,
+      "signals": [],
+      "shared_links": []
+    }
+  ],
+  "edges": [
+    {
+      "source": "c0001",
+      "target": "c0002",
+      "kind": "follows"
+    },
+    {
+      "source": "c0001",
+      "target": "c0003",
+      "kind": "follows"
+    },
+    {
+      "source": "c0001",
+      "target": "c0004",
+      "kind": "follows"
+    },
+    {
+      "source": "c0002",
+      "target": "c0001",
+      "kind": "follows"
+    },
+    {
+      "source": "c0002",
+      "target": "c0003",
+      "kind": "follows"
+    },
+    {
+      "source": "c0002",
+      "target": "c0004",
+      "kind": "follows"
+    },
+    {
+      "source": "c0003",
+      "target": "c0001",
+      "kind": "follows"
+    },
+    {
+      "source": "c0003",
+      "target": "c0002",
+      "kind": "follows"
+    },
+    {
+      "source": "c0003",
+      "target": "c0004",
+      "kind": "follows"
+    },
+    {
+      "source": "c0004",
+      "target": "c0001",
+      "kind": "follows"
+    },
+    {
+      "source": "c0004",
+      "target": "c0002",
+      "kind": "follows"
+    },
+    {
+      "source": "c0004",
+      "target": "c0003",
+      "kind": "follows"
+    },
+    {
+      "source": "c0005",
+      "target": "c0008",
+      "kind": "follows"
+    },
+    {
+      "source": "c0006",
+      "target": "c0009",
+      "kind": "follows"
+    },
+    {
+      "source": "c0007",
+      "target": "c0010",
+      "kind": "follows"
+    },
+    {
+      "source": "c0008",
+      "target": "c0009",
+      "kind": "follows"
+    },
+    {
+      "source": "c0009",
+      "target": "c0010",
+      "kind": "follows"
+    },
+    {
+      "source": "c0011",
+      "target": "c0012",
+      "kind": "follows"
+    }
+  ],
+  "benchmark": {
+    "dataset": "example (12 accounts)",
+    "multi_signal": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 4,
+      "fp": 0,
+      "fn": 0,
+      "decoy_fpr": "0/3"
+    },
+    "naive_single_signal": {
+      "precision": 0.571,
+      "recall": 1.0,
+      "f1": 0.727,
+      "tp": 4,
+      "fp": 3,
+      "fn": 0,
+      "decoy_fpr": "3/3"
+    }
+  }
+}

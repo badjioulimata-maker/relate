@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Fake Spontaneous Movement — Relate</title>
+<style>
+  :root { --red:#d62728; --amber:#e69f00; --grey:#8a94a6; --ink:#1a2233; --muted:#5b6577; --line:#e2e8f0; --bg:#f8fafc; --card:#fff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:28px 32px 8px; max-width:1100px; margin:0 auto; }
+  h1 { margin:0 0 6px; font-size:28px; }
+  h1 span { color:var(--red); }
+  header p { margin:0; color:var(--muted); max-width:760px; line-height:1.5; }
+  .badge { display:inline-block; margin-top:10px; font-size:12px; background:#fff3cd; border:1px solid #ffe08a; border-radius:999px; padding:4px 10px; color:#7a5b00; }
+  .stats { display:flex; gap:12px; flex-wrap:wrap; max-width:1100px; margin:18px auto 0; padding:0 32px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; min-width:130px; }
+  .stat b { display:block; font-size:24px; }
+  .stat span { font-size:12px; color:var(--muted); }
+  main { display:grid; grid-template-columns:2fr 1fr; gap:16px; max-width:1100px; margin:16px auto; padding:0 32px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .card h2 { margin:0 0 4px; font-size:16px; }
+  .card p.hint { margin:0 0 10px; font-size:12px; color:var(--muted); }
+  #graph { width:100%; height:420px; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:grab; display:block; }
+  .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:13px; margin-top:10px; }
+  .dot { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
+  #panel h3 { margin:0 0 2px; font-size:18px; }
+  #panel .status { font-size:13px; font-weight:700; }
+  .status.coordinated { color:var(--red); }
+  .status.decoy { color:#9a6b00; }
+  .status.organic { color:var(--muted); }
+  .sig { border-top:1px solid var(--line); padding:8px 0; font-size:14px; }
+  .sig b { display:block; }
+  .sig span { color:var(--muted); font-size:13px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; margin-top:8px; }
+  th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); }
+  td.num, th.num { text-align:right; }
+  .proofs { max-width:1100px; margin:0 auto 32px; padding:0 32px; }
+  .proofs li { margin:6px 0; line-height:1.5; }
+  footer { max-width:1100px; margin:0 auto 32px; padding:0 32px; color:var(--muted); font-size:13px; }
+  code { background:#eef2f7; padding:1px 5px; border-radius:4px; font-size:13px; }
+  @media (max-width:800px){ main{grid-template-columns:1fr;} #graph{height:340px;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>The Fake Spontaneous Movement <span>— in a graph, one hand</span></h1>
+  <p>An investigation agent that models a social network as a graph in Relate (Neo4j) and exposes artificial amplification campaigns: accounts that look independent, but push the same content, at the same time, in the same way.</p>
+  <span class="badge" id="dataset-badge">Example dataset — 12 accounts</span>
+</header>
+
+<section class="stats" id="stats"></section>
+
+<main>
+  <div class="card">
+    <h2>The network</h2>
+    <p class="hint">Drag nodes to move them. Click a node to see its evidence. Lines are FOLLOWS relationships.</p>
+    <canvas id="graph" width="640" height="420"></canvas>
+    <div class="legend">
+      <span><i class="dot" style="background:#d62728"></i>Coordinated (score ≥ 3/5)</span>
+      <span><i class="dot" style="background:#e69f00"></i>Decoy — 1 signal, not accused</span>
+      <span><i class="dot" style="background:#8a94a6"></i>Organic</span>
+    </div>
+  </div>
+  <div class="card" id="panel">
+    <h2>Evidence</h2>
+    <p class="hint">Select a node in the graph.</p>
+    <div id="panel-body"><p style="color:#5b6577">Click any account — for example one of the four red nodes — to see why the agent flagged it, signal by signal, with the exact values.</p></div>
+  </div>
+</main>
+
+<section class="proofs card">
+  <h2>Why the cluster is coordinated — the proof, link by link</h2>
+  <ul id="proof-list"></ul>
+  <h2>Benchmark: multi-signal vs naive single-signal</h2>
+  <table id="bench-table"></table>
+  <p style="color:#5b6577; font-size:13px">Naive detection (co-amplification alone) flags all 3 innocent decoys. The multi-signal rule (score ≥ 3/5) flags none of them — and still catches all 4 coordinated accounts.</p>
+</section>
+
+<footer>
+  Reproduce it: <code>pip install -r requirements.txt</code> then <code>python ingest.py --corpus data/corpus --out data/faux-mouvement.rl --verify</code> and <code>./run.sh --example</code>. Full report: <code>data/exemple/rapport.md</code>. Repo: <code>badjioulimata-maker/relate</code>.
+</footer>
+
+<script>
+let GRAPH = null;
+const COLORS = { coordinated:"#d62728", decoy:"#e69f00", organic:"#8a94a6" };
+const NAMES = { co_amplification:"Co-amplification", synchronisation_fenetres_24h:"Time synchronisation", appareil_partage:"Shared device", rafale_creation:"Creation burst", communaute_fermee:"Closed community" };
+
+function fmt(v){ return (v===undefined||v===null) ? "—" : String(v); }
+function evidenceText(s){
+  const e = s.evidence || {};
+  if (s.signal === "co_amplification" && e.url) return "Shared link " + e.url + " with " + (e.co_sharers||[]).length + " other accounts";
+  if (s.signal === "appareil_partage" && e.device_id) return "Device " + e.device_id + " shared with " + (e.co_users||[]).join(", ");
+  if (s.signal === "rafale_creation" && e.window_start) return "Created " + fmt(e.created_at) + ", inside a 45-minute burst of 4 accounts";
+  if (s.signal === "communaute_fermee") return (e.internal_follows||"?") + " of " + (e.total_follows||"?") + " follows stay inside the cluster";
+  if (s.signal === "synchronisation_fenetres_24h" && e.burst_spans_seconds) return "Same content shared in bursts of " + e.burst_spans_seconds.join("s and ") + "s";
+  return "";
+}
+
+function showNode(n){
+  const el = document.getElementById("panel-body");
+  const statusLabel = { coordinated:"Coordinated — flagged", decoy:"Decoy — not accused", organic:"Organic" }[n.status];
+  let html = "<h3>" + n.handle + "</h3><p class='status " + n.status + "'>" + statusLabel + " · score " + n.score + "/5</p>";
+  html += "<p style='font-size:13px;color:#5b6577'>Account " + n.id + (n.cluster ? " · cluster " + n.cluster : "") + "<br>Created " + fmt(n.created_at) + "</p>";
+  if (!n.signals.length) html += "<p>No signal triggered.</p>";
+  n.signals.forEach(s => {
+    html += "<div class='sig'><b>" + (NAMES[s.signal] || s.signal) + " — value " + fmt(s.value) + "</b><span>" + evidenceText(s) + "</span></div>";
+  });
+  if (n.shared_links && n.shared_links.length) html += "<p style='font-size:13px'>Shared links: " + n.shared_links.join(", ") + "</p>";
+  el.innerHTML = html;
+}
+
+function renderStats(g){
+  const m = g.meta;
+  document.getElementById("dataset-badge").textContent = "Dataset: " + m.dataset + " — full 673-account corpus lands 9 Dec";
+  document.getElementById("stats").innerHTML =
+    stat(m.accounts, "accounts in the graph") + stat(m.coordinated, "coordinated (cluster A)") +
+    stat(m.decoys, "innocent decoys") + stat("100%", "precision · multi-signal") +
+    stat("0/3", "decoys falsely flagged");
+  function stat(v, l){ return "<div class='stat'><b>" + v + "</b><span>" + l + "</span></div>"; }
+}
+
+function renderProofs(g){
+  const b = g.benchmark;
+  document.getElementById("proof-list").innerHTML =
+    "<li><b>Same link, same minutes.</b> 7 accounts shared <code>https://example.com/campagne-x</code>; the 4 coordinated ones did it in bursts of 95s and 80s.</li>" +
+    "<li><b>Created together.</b> The 4 coordinated accounts were created on 6 Dec between 02:00 and 02:45 — a 45-minute burst.</li>" +
+    "<li><b>One device.</b> All 4 coordinated accounts connect from <code>dev-0001</code>; every other account has its own device.</li>" +
+    "<li><b>Closed community.</b> Each coordinated account follows the other 3 and nobody outside — 3/3 follows stay inside the cluster.</li>" +
+    "<li><b>The decoys stop at 1 signal.</b> 3 viral accounts shared the same link once, but were created months apart, on different devices, and follow outsiders — score 1/5, not accused.</li>";
+  document.getElementById("bench-table").innerHTML =
+    "<tr><th>Metric</th><th class='num'>Naive (1 signal)</th><th class='num'>Multi-signal (≥ 3/5)</th></tr>" +
+    "<tr><td>Precision</td><td class='num'>" + Math.round(b.naive_single_signal.precision*100) + "%</td><td class='num'>" + Math.round(b.multi_signal.precision*100) + "%</td></tr>" +
+    "<tr><td>Recall</td><td class='num'>" + Math.round(b.naive_single_signal.recall*100) + "%</td><td class='num'>" + Math.round(b.multi_signal.recall*100) + "%</td></tr>" +
+    "<tr><td>Decoys falsely flagged</td><td class='num'>" + b.naive_single_signal.decoy_fpr + "</td><td class='num'>" + b.multi_signal.decoy_fpr + "</td></tr>";
+}
+
+// --- small force layout on canvas ---
+let nodes = [], edges = [], selected = null, drag = null;
+function layout(g){
+  const box = document.getElementById("graph");
+  const W = box.width, H = box.height;
+  nodes = g.nodes.map((n, i) => {
+    const angle = (i / g.nodes.length) * Math.PI * 2;
+    const ring = n.status === "coordinated" ? 70 : 150;
+    return { ...n, x: W/2 + Math.cos(angle)*ring, y: H/2 + Math.sin(angle)*ring*0.8, vx:0, vy:0 };
+  });
+  const byId = {}; nodes.forEach(n => byId[n.id] = n);
+  edges = g.edges.map(e => ({ a: byId[e.source], b: byId[e.target] })).filter(e => e.a && e.b);
+  function step(){
+    for (const n of nodes){ n.vx *= 0.85; n.vy *= 0.85; }
+    for (let i=0;i<nodes.length;i++) for (let j=i+1;j<nodes.length;j++){
+      const a=nodes[i], b=nodes[j]; let dx=a.x-b.x, dy=a.y-b.y; let d=Math.hypot(dx,dy)||1;
+      const f=Math.min(900/(d*d), 2); a.vx+=dx/d*f; a.vy+=dy/d*f; b.vx-=dx/d*f; b.vy-=dy/d*f;
+    }
+    for (const e of edges){
+      let dx=e.b.x-e.a.x, dy=e.b.y-e.a.y; let d=Math.hypot(dx,dy)||1;
+      const f=(d-90)*0.02; e.a.vx+=dx/d*f; e.a.vy+=dy/d*f; e.b.vx-=dx/d*f; e.b.vy-=dy/d*f;
+    }
+    for (const n of nodes){
+      n.vx += (W/2-n.x)*0.002; n.vy += (H/2-n.y)*0.002;
+      if (n !== drag){ n.x+=n.vx; n.y+=n.vy; }
+      n.x=Math.max(24,Math.min(W-24,n.x)); n.y=Math.max(24,Math.min(H-24,n.y));
+    }
+    draw(); requestAnimationFrame(step);
+  }
+  function draw(){
+    const c = box.getContext("2d"); c.clearRect(0,0,W,H);
+    c.strokeStyle="#cbd5e1"; c.lineWidth=1;
+    for (const e of edges){ c.beginPath(); c.moveTo(e.a.x,e.a.y); c.lineTo(e.b.x,e.b.y); c.stroke(); }
+    for (const n of nodes){
+      c.beginPath(); c.arc(n.x,n.y, n===selected?15:11, 0, Math.PI*2);
+      c.fillStyle=COLORS[n.status]; c.fill();
+      if (n===selected){ c.lineWidth=3; c.strokeStyle="#1a2233"; c.stroke(); }
+      c.fillStyle="#1a2233"; c.font="12px system-ui"; c.fillText(n.handle, n.x+14, n.y+4);
+    }
+  }
+  box.addEventListener("pointerdown", ev => {
+    const r=box.getBoundingClientRect();
+    const mx=(ev.clientX-r.left)*(box.width/r.width), my=(ev.clientY-r.top)*(box.height/r.height);
+    drag = nodes.find(n => Math.hypot(n.x-mx,n.y-my) < 18) || null;
+    if (drag){ selected=drag; showNode(drag); }
+  });
+  box.addEventListener("pointermove", ev => {
+    if (!drag) return;
+    const r=box.getBoundingClientRect();
+    drag.x=(ev.clientX-r.left)*(box.width/r.width); drag.y=(ev.clientY-r.top)*(box.height/r.height);
+    drag.vx=0; drag.vy=0;
+  });
+  window.addEventListener("pointerup", () => drag=null);
+  step();
+}
+
+fetch("graph.json").then(r => r.json()).then(g => {
+  GRAPH = g; renderStats(g); renderProofs(g); layout(g);
+  const first = g.nodes.find(n => n.status === "coordinated");
+  if (first){ selected = null; showNode(first); }
+}).catch(err => {
+  document.getElementById("panel-body").innerHTML = "<p>Could not load graph.json. Open this page from the site/ folder with a local server: <code>python3 -m http.server</code>.</p>";
+});
+</script>
+</body>
+</html>
