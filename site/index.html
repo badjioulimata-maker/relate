@@ -5,41 +5,46 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Fake Spontaneous Movement — Relate</title>
 <style>
-  :root { --red:#d62728; --amber:#e69f00; --grey:#8a94a6; --ink:#1a2233; --muted:#5b6577; --line:#e2e8f0; --bg:#f8fafc; --card:#fff; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
-  header { padding:28px 32px 8px; max-width:1100px; margin:0 auto; }
-  h1 { margin:0 0 6px; font-size:28px; }
+  :root { --red:#ff3b30; --amber:#ffb000; --grey:#6e7681; --ink:#c9d1d9; --muted:#8b949e; --line:#30363d; --bg:#0d1117; --card:#0d1117; --green:#3fb950; }
+  * { box-sizing:border-box; border-radius:0 !important; }
+  body { margin:0; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace; background:var(--bg); color:var(--ink); font-size:14px; }
+  header { padding:24px 32px 8px; max-width:1100px; margin:0 auto; }
+  header::before { content:"$ ./investigate --corpus data/faux-mouvement.rl"; display:block; color:var(--green); margin-bottom:12px; }
+  h1 { margin:0 0 6px; font-size:22px; text-transform:uppercase; letter-spacing:1px; }
   h1 span { color:var(--red); }
-  header p { margin:0; color:var(--muted); max-width:760px; line-height:1.5; }
-  .badge { display:inline-block; margin-top:10px; font-size:12px; background:#fff3cd; border:1px solid #ffe08a; border-radius:999px; padding:4px 10px; color:#7a5b00; }
-  .stats { display:flex; gap:12px; flex-wrap:wrap; max-width:1100px; margin:18px auto 0; padding:0 32px; }
-  .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; min-width:130px; }
-  .stat b { display:block; font-size:24px; }
-  .stat span { font-size:12px; color:var(--muted); }
-  main { display:grid; grid-template-columns:2fr 1fr; gap:16px; max-width:1100px; margin:16px auto; padding:0 32px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
-  .card h2 { margin:0 0 4px; font-size:16px; }
+  header p { margin:0; color:var(--muted); max-width:760px; line-height:1.6; }
+  .badge { display:inline-block; margin-top:10px; font-size:12px; background:transparent; border:1px solid var(--amber); padding:4px 8px; color:var(--amber); text-transform:uppercase; }
+  .stats { display:flex; gap:0; flex-wrap:wrap; max-width:1100px; margin:18px auto 0; padding:0 32px; border:1px solid var(--line); border-left:none; }
+  .stat { background:var(--card); border-left:1px solid var(--line); padding:12px 16px; min-width:130px; flex:1; }
+  .stat b { display:block; font-size:22px; color:#fff; }
+  .stat span { font-size:11px; color:var(--muted); text-transform:uppercase; }
+  main { display:grid; grid-template-columns:2fr 1fr; gap:0; max-width:1100px; margin:16px auto; padding:0 32px; }
+  .card { background:var(--card); border:1px solid var(--line); padding:16px; }
+  main .card + .card { border-left:none; }
+  .card h2 { margin:0 0 4px; font-size:14px; text-transform:uppercase; letter-spacing:1px; color:#fff; }
+  .card h2::before { content:"> "; color:var(--green); }
   .card p.hint { margin:0 0 10px; font-size:12px; color:var(--muted); }
-  #graph { width:100%; height:420px; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:grab; display:block; }
-  .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:13px; margin-top:10px; }
-  .dot { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
-  #panel h3 { margin:0 0 2px; font-size:18px; }
-  #panel .status { font-size:13px; font-weight:700; }
+  #graph { width:100%; height:420px; border:1px solid var(--line); background:#010409; cursor:grab; display:block; }
+  .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:12px; margin-top:10px; text-transform:uppercase; }
+  .dot { display:inline-block; width:10px; height:10px; margin-right:5px; vertical-align:-1px; }
+  #panel h3 { margin:0 0 2px; font-size:16px; color:#fff; }
+  #panel .status { font-size:12px; font-weight:700; text-transform:uppercase; }
   .status.coordinated { color:var(--red); }
-  .status.decoy { color:#9a6b00; }
+  .status.decoy { color:var(--amber); }
   .status.organic { color:var(--muted); }
-  .sig { border-top:1px solid var(--line); padding:8px 0; font-size:14px; }
-  .sig b { display:block; }
-  .sig span { color:var(--muted); font-size:13px; }
-  table { width:100%; border-collapse:collapse; font-size:14px; margin-top:8px; }
+  .sig { border-top:1px solid var(--line); padding:8px 0; font-size:13px; }
+  .sig b { display:block; color:#fff; }
+  .sig span { color:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
   th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); text-transform:uppercase; font-size:11px; }
   td.num, th.num { text-align:right; }
   .proofs { max-width:1100px; margin:0 auto 32px; padding:0 32px; }
-  .proofs li { margin:6px 0; line-height:1.5; }
-  footer { max-width:1100px; margin:0 auto 32px; padding:0 32px; color:var(--muted); font-size:13px; }
-  code { background:#eef2f7; padding:1px 5px; border-radius:4px; font-size:13px; }
-  @media (max-width:800px){ main{grid-template-columns:1fr;} #graph{height:340px;} }
+  .proofs li { margin:6px 0; line-height:1.6; }
+  .proofs li::marker { color:var(--green); }
+  footer { max-width:1100px; margin:0 auto 32px; padding:0 32px; color:var(--muted); font-size:12px; }
+  code { background:#161b22; border:1px solid var(--line); padding:1px 5px; font-size:12px; color:var(--green); }
+  @media (max-width:800px){ main{grid-template-columns:1fr;} main .card + .card{border-left:1px solid var(--line); border-top:none;} #graph{height:340px;} }
 </style>
 </head>
 <body>
@@ -83,7 +88,7 @@
 
 <script>
 let GRAPH = null;
-const COLORS = { coordinated:"#d62728", decoy:"#e69f00", organic:"#8a94a6" };
+const COLORS = { coordinated:"#ff3b30", decoy:"#ffb000", organic:"#6e7681" };
 const NAMES = { co_amplification:"Co-amplification", synchronisation_fenetres_24h:"Time synchronisation", appareil_partage:"Shared device", rafale_creation:"Creation burst", communaute_fermee:"Closed community" };
 
 function fmt(v){ return (v===undefined||v===null) ? "—" : String(v); }
@@ -170,17 +175,17 @@ function layout(g){
   edges = g.edges.map(e => ({ a: byId[e.source], b: byId[e.target] })).filter(e => e.a && e.b);
   function draw(){
     const c = box.getContext("2d"); c.clearRect(0,0,W,H);
-    c.strokeStyle = "rgba(203,213,225,0.55)"; c.lineWidth = 1;
+    c.strokeStyle = "rgba(48,54,61,0.9)"; c.lineWidth = 1;
     c.beginPath();
     for (const e of edges){ c.moveTo(e.a.x, e.a.y); c.lineTo(e.b.x, e.b.y); }
     c.stroke();
     for (const n of nodes){
       c.beginPath(); c.arc(n.x, n.y, n===selected ? n.r+3 : n.r, 0, Math.PI*2);
       c.fillStyle = COLORS[n.status]; c.fill();
-      if (n===selected){ c.lineWidth=3; c.strokeStyle="#1a2233"; c.stroke(); }
+      if (n===selected){ c.lineWidth=2; c.strokeStyle="#ffffff"; c.stroke(); }
     }
     if (selected){
-      c.fillStyle="#1a2233"; c.font="bold 13px system-ui";
+      c.fillStyle="#c9d1d9"; c.font="bold 13px ui-monospace, monospace";
       c.fillText(selected.handle, Math.min(selected.x+12, W-140), Math.max(selected.y-10, 14));
     }
   }
