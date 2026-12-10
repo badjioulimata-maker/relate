@@ -49,7 +49,7 @@ TOPICS: Dict[str, Dict[str, List[str]]] = {
     "tech": {
         "hashtags": ["tech", "ai", "opensource", "dev", "cyber", "linux", "cloud", "data"],
         "links": [
-            f"https://tech-hebdo.example.org/article-{i:02d}" for i in range(1, 81)
+            f"https://tech-weekly.example.org/article-{i:02d}" for i in range(1, 81)
         ],
         "templates": [
             "A very interesting read on how open source tools have evolved this year.",
@@ -62,7 +62,7 @@ TOPICS: Dict[str, Dict[str, List[str]]] = {
     "sport": {
         "hashtags": ["sport", "football", "running", "cycling", "basket", "tennis", "marathon", "dakar"],
         "links": [
-            f"https://chrono-sport.example.org/analyse-{i:02d}" for i in range(1, 81)
+            f"https://sport-watch.example.org/analysis-{i:02d}" for i in range(1, 81)
         ],
         "templates": [
             "A 12 km run in the cool morning air today, it feels amazing.",
@@ -75,7 +75,7 @@ TOPICS: Dict[str, Dict[str, List[str]]] = {
     "culture": {
         "hashtags": ["cinema", "reading", "music", "exhibition", "theatre", "comics", "podcast", "series"],
         "links": [
-            f"https://ecran-culture.example.org/chronique-{i:02d}" for i in range(1, 81)
+            f"https://culture-screen.example.org/review-{i:02d}" for i in range(1, 81)
         ],
         "templates": [
             "Just out of the cinema, the direction and soundtrack are remarkable.",
@@ -88,7 +88,7 @@ TOPICS: Dict[str, Dict[str, List[str]]] = {
     "food": {
         "hashtags": ["food", "recipe", "pastry", "bakery", "coffee", "market", "season"],
         "links": [
-            f"https://table-saison.example.org/recette-{i:02d}" for i in range(1, 81)
+            f"https://seasonal-table.example.org/recipe-{i:02d}" for i in range(1, 81)
         ],
         "templates": [
             "First attempt at homemade sourdough bread: the crust finally worked!",
@@ -101,7 +101,7 @@ TOPICS: Dict[str, Dict[str, List[str]]] = {
     "science": {
         "hashtags": ["science", "climate", "space", "biology", "physics", "energy", "research"],
         "links": [
-            f"https://revue-sciences.example.org/dossier-{i:02d}" for i in range(1, 81)
+            f"https://science-review.example.org/report-{i:02d}" for i in range(1, 81)
         ],
         "templates": [
             "The new telescope images are impressively sharp.",
@@ -114,7 +114,7 @@ TOPICS: Dict[str, Dict[str, List[str]]] = {
     "travel": {
         "hashtags": ["travel", "train", "hiking", "mountain", "photo", "heritage", "weekend"],
         "links": [
-            f"https://carnets-route.example.org/itineraire-{i:02d}" for i in range(1, 81)
+            f"https://travel-notes.example.org/route-{i:02d}" for i in range(1, 81)
         ],
         "templates": [
             "A car-free weekend by train, very relaxing with beautiful landscapes.",
@@ -592,7 +592,7 @@ def generate_decoys(
         viral_ts,
         "Highly anticipated interview tonight, here is the full article!",
         hashtags=["culture", "news"],
-        links=["https://ecran-culture.example.org/viral-interview-exclusive"],
+        links=["https://culture-screen.example.org/viral-interview-exclusive"],
     )
     for i in range(NUM_DECOY_FANS):
         acc_id = corpus.add_account(
