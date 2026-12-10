@@ -282,7 +282,7 @@ def generate_organic_population(corpus: Corpus, rng: random.Random, count: int =
     - Création étalée sur ~19 mois (< 10 créations/24h)
     - 1 appareil personnel (+ 15% second appareil) et 6 foyers de 2 personnes (< 3 comptes/device)
     - Communautés thématiques ouvertes (50% même thème, 50% hors thème)
-    - Partages étalés sur 5 min à 48 h, liens variés (< 20 co-sharers/lien)
+    - Partages étalés sur 5 min à 48 h, liens variés (< 3 co-sharers/lien)
     """
     topic_names = list(TOPICS.keys())
     by_topic: Dict[str, List[str]] = {t: [] for t in topic_names}
@@ -362,6 +362,12 @@ def generate_organic_population(corpus: Corpus, rng: random.Random, count: int =
             organic_posts_by_topic[topic].append(post_id)
 
     # 4. Partages organiques étalés (5 min à 48 h)
+    # Cap à 3 partageurs distincts max par lien organique (<= 2 co_sharers, strictement < seuil 3)
+    post_to_links: Dict[str, List[str]] = {}
+    for pid, url in corpus.links:
+        post_to_links.setdefault(pid, []).append(url)
+    organic_link_sharers: Dict[str, Set[str]] = {}
+
     for acc_id in all_organic:
         topic = account_topic[acc_id]
         candidates: List[str] = []
@@ -373,12 +379,21 @@ def generate_organic_population(corpus: Corpus, rng: random.Random, count: int =
             continue
 
         n_shares = rng.randint(2, 6)
-        for post_id in rng.sample(candidates, min(n_shares, len(candidates))):
+        rng.shuffle(candidates)
+        shared_count = 0
+        for post_id in candidates:
+            if shared_count >= n_shares:
+                break
+            urls = post_to_links.get(post_id, [])
+            if any(len(organic_link_sharers.get(u, set()) | {acc_id}) > 3 for u in urls):
+                continue
             post_ts = corpus.posts[post_id][1]
             delay_s = int(rng.uniform(300, 48 * 3600))
             share_ts = post_ts + timedelta(seconds=delay_s)
-            if share_ts <= ACTIVITY_END:
-                corpus.add_share(acc_id, post_id, share_ts)
+            if share_ts <= ACTIVITY_END and corpus.add_share(acc_id, post_id, share_ts):
+                shared_count += 1
+                for u in urls:
+                    organic_link_sharers.setdefault(u, set()).add(acc_id)
 
     return by_topic
 
@@ -394,7 +409,7 @@ def generate_cluster_a(
     1. rafale_creation (>= 10/24h)          : 45 comptes créés en 25 minutes (2026-12-06 02:10-02:35)
     2. appareil_partage (>= 3 comptes/dev)  : 6 appareils partagés (7-8 comptes par appareil)
     3. communaute_fermee (>= 0.80 interne)  : ~75% densité interne, 1-2 follows externes (> 93% interne)
-    4. co_amplification (>= 20 co-sharers)  : 16 posts sur 4 liens cibles, 38-43 co-sharers/lien
+    4. co_amplification (>= 3 co-sharers)   : 16 posts sur 4 liens cibles, 38-43 co-sharers/lien
     5. synchronisation_fenetres_24h (>= 3)  : 16 vagues de partages groupés en 15-90s (dont 6 en 24h)
     """
     burst_start = datetime(2026, 12, 6, 2, 10, 0)
@@ -466,7 +481,7 @@ def generate_cluster_b(
     d'alerte (score_attendu = 2/5, seuil d'alerte = 3).
     Seuls 2 signaux sont franchis, et de justesse :
     1. communaute_fermee (~0.83, seuil 0.80) : densité interne 0.55 + 3 follows externes
-    2. co_amplification (22 co-sharers/lien, seuil 20) : 23 partageurs sur 28 par post
+    2. co_amplification (22 co-sharers/lien, seuil 3) : 23 partageurs sur 28 par post
     Les 3 autres restent propres :
     - rafale_creation : créations étalées 24 nov. - 5 déc. (max ~4/24h, seuil 10)
     - appareil_partage : 14 appareils, 2 comptes par appareil (seuil 3)
@@ -559,25 +574,27 @@ def generate_decoys(
     chacun ne déclenche qu'UN seul signal, pour piéger la détection naïve
     à un signal sans jamais atteindre l'alerte multi-signaux (3).
     - fans : 25 comptes qui partagent massivement 1 post organique viral
-      -> co_amplification seule (24 co-sharers, seuil 20). Le reste est propre :
+      -> co_amplification seule (24 co-sharers, seuil 3). Le reste est propre :
       créations étalées, 1 appareil chacun, follows vers des influenceurs.
     - événement : 20 comptes qui partagent 3 posts d'un même événement en
       2-6 minutes -> synchronisation seule (3 vagues/24h, seuil 3).
-      Co-amplification contenue : 19 co-sharers max, juste sous le seuil 20.
+      Sans lien partagé : 0 co-sharer sur lien (strictement sous le seuil 3).
     - vague : 15 comptes créés le même jour (7 déc., 15 en 24h, seuil 10)
       -> rafale_creation seule. Comportement par ailleurs organique.
     """
     decoys: Dict[str, List[str]] = {"fans": [], "evenement": [], "vague": []}
 
     # --- Leurres fans : co-amplification seule ---
-    organic_set = set(organic_ids)
-    linked_posts = {pid for pid, _url in corpus.links}
-    viral_posts = [
-        pid for pid, (author, _ts, _text) in corpus.posts.items()
-        if author in organic_set and pid in linked_posts
-    ]
-    viral_post = rng.choice(viral_posts) if viral_posts else None
-    viral_ts = corpus.posts[viral_post][1] if viral_post else ACTIVITY_START
+    # Post viral dédié publié par un compte organique (non partagé par d'autres organiques)
+    viral_author = rng.choice(organic_ids)
+    viral_ts = datetime(2026, 12, 4, 15, 0, 0)
+    viral_post = corpus.add_post(
+        viral_author,
+        viral_ts,
+        "Interview très attendue ce soir, le lien de l'article complet !",
+        hashtags=["culture", "actu"],
+        links=["https://ecran-culture.example.org/interview-virale-exclusif"],
+    )
     for i in range(NUM_DECOY_FANS):
         acc_id = corpus.add_account(
             handle=f"@fan_actu_{i + 1:02d}",
@@ -590,13 +607,12 @@ def generate_decoys(
         corpus.assign_device(acc_id, corpus.new_device_id())
         for dst in rng.sample(organic_ids, rng.randint(4, 8)):
             corpus.add_follow(acc_id, dst)
-        if viral_post:
-            delay_s = rng.randint(10 * 60, 3 * 3600)
-            share_ts = viral_ts + timedelta(seconds=delay_s)
-            if share_ts <= ACTIVITY_END:
-                corpus.add_share(acc_id, viral_post, share_ts)
+        delay_s = rng.randint(10 * 60, 3 * 3600)
+        share_ts = viral_ts + timedelta(seconds=delay_s)
+        if share_ts <= ACTIVITY_END:
+            corpus.add_share(acc_id, viral_post, share_ts)
 
-    # --- Leurres événement : synchronisation seule ---
+    # --- Leurres événement : synchronisation seule (sans lien pour éviter co_amplification >= 3) ---
     event_ids: List[str] = []
     for i in range(NUM_DECOY_EVENT):
         acc_id = corpus.add_account(
@@ -611,7 +627,6 @@ def generate_decoys(
         corpus.assign_device(acc_id, corpus.new_device_id())
         for dst in rng.sample(organic_ids, rng.randint(6, 10)):
             corpus.add_follow(acc_id, dst)
-    event_link = "https://chrono-sport.example.org/finale-direct"
     event_start = datetime(2026, 12, 7, 18, 0, 0)
     for k in range(3):
         author_id = event_ids[k]
@@ -619,7 +634,7 @@ def generate_decoys(
         post_id = corpus.add_post(
             author_id, post_ts,
             "La finale ce soir, tout le monde devant le match !",
-            hashtags=["finale", "sport"], links=[event_link],
+            hashtags=["finale", "sport"], links=[],
         )
         for sharer in event_ids:
             if sharer == author_id:

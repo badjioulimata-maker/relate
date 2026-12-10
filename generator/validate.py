@@ -165,8 +165,19 @@ def validate(corpus_dir: Path, seuils_path: Path) -> int:
     print(f"Seuils (config/seuils.json) : {seuils}\n")
 
     groups: Dict[str, List[str]] = defaultdict(list)
-    for aid, (group_key, _, _) in gt.items():
-        groups[group_key].append(aid)
+    for aid, (group_key, label, _) in gt.items():
+        if label == "leurre":
+            handle = accounts[aid][0]
+            if handle.startswith("@fan_"):
+                groups["leurre:fans"].append(aid)
+            elif handle.startswith("@supporter_"):
+                groups["leurre:event"].append(aid)
+            elif handle.startswith("@nouveau_"):
+                groups["leurre:vague"].append(aid)
+            else:
+                groups["leurre"].append(aid)
+        else:
+            groups[group_key].append(aid)
 
     print("=== Diagnostic des 5 signaux par population ===")
     for group_key, members in sorted(groups.items()):
