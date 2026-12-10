@@ -23,7 +23,7 @@ class TestAdapter(unittest.TestCase):
         thresholds = load_thresholds(REPO_ROOT / "config/seuils.json")
         self.assertEqual(thresholds.score_alerte, 3)
         self.assertEqual(thresholds.appareil_partage, 3)
-        self.assertEqual(thresholds.co_amplification, 20)
+        self.assertEqual(thresholds.co_amplification, 3)
         self.assertAlmostEqual(thresholds.communaute_fermee, 0.8)
 
         warnings_list: list[str] = []

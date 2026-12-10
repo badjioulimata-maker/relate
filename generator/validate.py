@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Validation d'intégrité du corpus JSON et vérification face à config/seuils.json.
-Usage : python3 generator/validate.py --corpus data/corpus --seuils config/seuils.json
+Corpus JSON integrity validation and check against config/seuils.json.
+Usage: python3 generator/validate.py --corpus data/corpus --seuils config/seuils.json
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ def parse_ts(s: str) -> datetime:
 
 def load_json(path: Path):
     if not path.exists():
-        raise FileNotFoundError(f"Fichier manquant : {path}")
+        raise FileNotFoundError(f"Missing file: {path}")
     with path.open("r", encoding="utf-8") as f:
         return json.load(f)
 
@@ -58,7 +58,7 @@ def validate(corpus_dir: Path, seuils_path: Path) -> int:
         try:
             data[name] = load_json(corpus_dir / name)
         except Exception as e:
-            print(f"ECHEC : {e}", file=sys.stderr)
+            print(f"FAILED: {e}", file=sys.stderr)
             return 1
 
     seuils = load_json(seuils_path)
@@ -69,9 +69,9 @@ def validate(corpus_dir: Path, seuils_path: Path) -> int:
     for a in data["accounts.json"]:
         aid, handle, ts = a["id"], a["handle"], parse_ts(a["created_at"])
         if aid in accounts:
-            errors.append(f"Doublon account id: {aid}")
+            errors.append(f"Duplicate account id: {aid}")
         if handle in handles:
-            errors.append(f"Doublon handle: {handle}")
+            errors.append(f"Duplicate handle: {handle}")
         accounts[aid] = (handle, ts)
         handles.add(handle)
 
@@ -80,11 +80,11 @@ def validate(corpus_dir: Path, seuils_path: Path) -> int:
     for p in data["posts.json"]:
         pid, author_id, ts = p["id"], p["author_id"], parse_ts(p["ts"])
         if pid in posts:
-            errors.append(f"Doublon post id: {pid}")
+            errors.append(f"Duplicate post id: {pid}")
         if author_id not in accounts:
-            errors.append(f"Auteur inconnu dans posts.json: {author_id}")
+            errors.append(f"Unknown author in posts.json: {author_id}")
         elif ts < accounts[author_id][1]:
-            errors.append(f"Post {pid} antérieur à la création de {author_id}")
+            errors.append(f"Post {pid} predates the creation of {author_id}")
         posts[pid] = (author_id, ts)
 
     # 3. Shares
@@ -93,21 +93,21 @@ def validate(corpus_dir: Path, seuils_path: Path) -> int:
     for s in data["shares.json"]:
         aid, pid, ts = s["account_id"], s["post_id"], parse_ts(s["ts"])
         if aid not in accounts or pid not in posts:
-            errors.append(f"Share invalide: {s}")
+            errors.append(f"Invalid share: {s}")
             continue
         if (aid, pid) in seen_shares:
-            errors.append(f"Doublon share: {(aid, pid)}")
+            errors.append(f"Duplicate share: {(aid, pid)}")
         seen_shares.add((aid, pid))
         if ts < posts[pid][1] or ts < accounts[aid][1]:
-            errors.append(f"Cohérence temporelle share violée: {aid} -> {pid}")
+            errors.append(f"Share time consistency violated: {aid} -> {pid}")
         shares_by_post[pid].append((aid, ts))
 
-    # 4. Links & co-amplification par lien (identique à queries/01_co_amplification.cypher)
+    # 4. Links & per-link co-amplification (same as queries/01_co_amplification.cypher)
     post_links: Dict[str, Set[str]] = defaultdict(set)
     for l in data["links.json"]:
         pid, url = l["post_id"], l["url"]
         if pid not in posts:
-            errors.append(f"Link sur post inconnu: {pid}")
+            errors.append(f"Link on unknown post: {pid}")
         post_links[pid].add(url)
 
     sharers_by_link: Dict[str, Set[str]] = defaultdict(set)
@@ -119,14 +119,14 @@ def validate(corpus_dir: Path, seuils_path: Path) -> int:
     # 5. Hashtags
     for h in data["hashtags.json"]:
         if h["post_id"] not in posts:
-            errors.append(f"Hashtag sur post inconnu: {h}")
+            errors.append(f"Hashtag on unknown post: {h}")
 
     # 6. Devices
     dev_users: Dict[str, Set[str]] = defaultdict(set)
     for d in data["devices.json"]:
         did, aid = d["id"], d["account_id"]
         if aid not in accounts:
-            errors.append(f"Device sur compte inconnu: {d}")
+            errors.append(f"Device on unknown account: {d}")
             continue
         dev_users[did].add(aid)
 
@@ -136,12 +136,12 @@ def validate(corpus_dir: Path, seuils_path: Path) -> int:
     for f in data["follows.json"]:
         src, dst = f["source_id"], f["target_id"]
         if src not in accounts or dst not in accounts:
-            errors.append(f"Follow invalide: {f}")
+            errors.append(f"Invalid follow: {f}")
             continue
         if src == dst:
-            errors.append(f"Auto-follow: {src}")
+            errors.append(f"Self-follow: {src}")
         if (src, dst) in seen_follows:
-            errors.append(f"Doublon follow: {(src, dst)}")
+            errors.append(f"Duplicate follow: {(src, dst)}")
         seen_follows.add((src, dst))
         out_follows[src].add(dst)
 
@@ -150,36 +150,36 @@ def validate(corpus_dir: Path, seuils_path: Path) -> int:
     for g in data["ground_truth.json"]:
         aid = g["account_id"]
         if aid not in accounts:
-            errors.append(f"ground_truth inconnu: {aid}")
+            errors.append(f"unknown ground_truth: {aid}")
         gt[aid] = (g["cluster"] or g["label"], g["label"], g["score_attendu"])
     if set(gt.keys()) != set(accounts.keys()):
-        errors.append("ground_truth.json ne couvre pas exactement 100% des comptes")
+        errors.append("ground_truth.json does not cover exactly 100% of accounts")
 
     if errors:
-        print(f"ECHEC : {len(errors)} erreur(s) détectée(s) :", file=sys.stderr)
+        print(f"FAILED: {len(errors)} error(s) found:", file=sys.stderr)
         for err in errors[:20]:
             print(f"  - {err}", file=sys.stderr)
         return 1
 
-    print("OK : Intégrité JSON, références et horodatages validés à 100%.")
-    print(f"Seuils (config/seuils.json) : {seuils}\n")
+    print("OK: JSON integrity, references and timestamps validated at 100%.")
+    print(f"Thresholds (config/seuils.json): {seuils}\n")
 
     groups: Dict[str, List[str]] = defaultdict(list)
     for aid, (group_key, label, _) in gt.items():
         if label == "leurre":
             handle = accounts[aid][0]
-            if handle.startswith(("@news_fan_", "@fan_")):
+            if handle.startswith("@news_fan_"):
                 groups["leurre:fans"].append(aid)
-            elif handle.startswith(("@finals_supporter_", "@supporter_")):
+            elif handle.startswith("@finals_"):
                 groups["leurre:event"].append(aid)
-            elif handle.startswith(("@new_dec_", "@nouveau_")):
+            elif handle.startswith("@new_"):
                 groups["leurre:vague"].append(aid)
             else:
                 groups["leurre"].append(aid)
         else:
             groups[group_key].append(aid)
 
-    print("=== Diagnostic des 5 signaux par population ===")
+    print("=== 5-signal diagnostic per population ===")
     for group_key, members in sorted(groups.items()):
         mset = set(members)
         peak_24h = max_in_24h([accounts[a][1] for a in members])
@@ -204,18 +204,18 @@ def validate(corpus_dir: Path, seuils_path: Path) -> int:
 
         print(
             f"- {group_key:12s} (n={len(members):3d}) | "
-            f"pic création 24h={peak_24h:2d} (seuil {seuils['rafale_creation']}) | "
-            f"max comptes/dev={max_dev:2d} (seuil {seuils['appareil_partage']}) | "
-            f"follows internes={internal_ratio:.2f} (seuil {seuils['communaute_fermee']}) | "
-            f"max co_sharers/lien={max_co_sharers_link:2d} (seuil {seuils['co_amplification']}) | "
-            f"délai médian={median_delay_s:6.0f}s"
+            f"24h creation peak={peak_24h:2d} (threshold {seuils['rafale_creation']}) | "
+            f"max accounts/device={max_dev:2d} (threshold {seuils['appareil_partage']}) | "
+            f"internal follows={internal_ratio:.2f} (threshold {seuils['communaute_fermee']}) | "
+            f"max co_sharers/link={max_co_sharers_link:2d} (threshold {seuils['co_amplification']}) | "
+            f"median delay={median_delay_s:6.0f}s"
         )
 
     return 0
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Valide data/corpus/ selon ingest.py et config/seuils.json")
+    parser = argparse.ArgumentParser(description="Validate data/corpus/ against ingest.py and config/seuils.json")
     parser.add_argument("--corpus", type=Path, default=Path("data/corpus"))
     parser.add_argument("--seuils", type=Path, default=Path("config/seuils.json"))
     args = parser.parse_args()
