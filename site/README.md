@@ -35,12 +35,12 @@ python site/build_graph.py
 Full corpus (after `ingest.py` has run and the detection output exists):
 
 ```sh
-python site/build_graph.py --db data/faux-mouvement.rl \
-    --verdicts data/verdicts.json --signals data/signaux.jsonl \
+python site/build_graph.py --db data/fake-movement.rl \
+    --verdicts data/verdicts.json --signals data/signals.jsonl \
     --ground-truth data/corpus/ground_truth.json \
     --out site/graph.json --dataset "full corpus (673 accounts)"
 ```
 
 Note: the benchmark numbers in `graph.json` are the example benchmark
-(`agent/benchmark.py` on `data/exemple/`). Re-run the benchmark on the
+(`agent/benchmark.py` on `data/example/`). Re-run the benchmark on the
 full corpus and replace them when rebuilding for the full dataset.

@@ -3,7 +3,7 @@
 
 Reads the JSON corpus produced by the generator (Madix) in data/corpus/
 (one file per entity type, contracts frozen 8 Dec 2026) and builds the
-persistent Relate store data/faux-mouvement.rl.
+persistent Relate store data/fake-movement.rl.
 
 Frozen data model (English):
   (:Account {id, handle, created_at})
@@ -20,8 +20,8 @@ Ground truth (is_planted / cluster) lives ONLY in
 data/corpus/ground_truth.json — it is never written into the graph.
 
 Usage:
-  python ingest.py --corpus data/corpus --out data/faux-mouvement.rl
-  python ingest.py --corpus data/corpus --out data/faux-mouvement.rl --verify
+  python ingest.py --corpus data/corpus --out data/fake-movement.rl
+  python ingest.py --corpus data/corpus --out data/fake-movement.rl --verify
 """
 import argparse
 import json
@@ -153,7 +153,7 @@ def verify(out_path):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--corpus", default="data/corpus")
-    parser.add_argument("--out", default="data/faux-mouvement.rl")
+    parser.add_argument("--out", default="data/fake-movement.rl")
     parser.add_argument("--verify", action="store_true")
     args = parser.parse_args(argv)
 

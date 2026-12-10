@@ -73,7 +73,7 @@ def run_benchmark(
     verdicts_path: str | Path,
     signals_path: str | Path,
     ground_truth_path: str | Path,
-    thresholds_path: str | Path = "config/seuils.json",
+    thresholds_path: str | Path = "config/thresholds.json",
     naive_signal: str = "co_amplification",
 ) -> dict[str, Any]:
     """Evaluate multi-signal verdicts vs single-signal naive detector on ground truth."""
@@ -93,7 +93,7 @@ def run_benchmark(
     has_decoys = multi_metrics["decoy_total"] > 0
 
     return {
-        "score_alerte": thresholds.score_alerte,
+        "alert_score": thresholds.alert_score,
         "naive_signal": naive_signal,
         "total_accounts": len(truth),
         "coordinated_total": sum(1 for r in truth if r.is_coordinated),
@@ -115,7 +115,7 @@ def format_comparison_table(result: dict[str, Any]) -> str:
     naive_sig = result["naive_signal"]
 
     lines: list[str] = [
-        f"## Benchmark — Relate Multi-Signal (score >= {result['score_alerte']}) "
+        f"## Benchmark — Relate Multi-Signal (score >= {result['alert_score']}) "
         f"vs Naive Detector (`{naive_sig}` only)",
         "",
         f"Evaluated universe: {result['total_accounts']} accounts "
@@ -164,12 +164,12 @@ def main(argv: list[str] | None = None) -> int:
         description="Deterministic benchmark: Relate multi-signal vs naive single-signal detector."
     )
     parser.add_argument("--verdicts", required=True, help="Path to verdicts.json")
-    parser.add_argument("--signals", required=True, help="Path to signaux.jsonl")
+    parser.add_argument("--signals", required=True, help="Path to signals.jsonl")
     parser.add_argument("--ground-truth", required=True, help="Path to ground_truth.json")
     parser.add_argument(
         "--thresholds",
-        default="config/seuils.json",
-        help="Path to config/seuils.json (default: config/seuils.json)",
+        default="config/thresholds.json",
+        help="Path to config/thresholds.json (default: config/thresholds.json)",
     )
     parser.add_argument(
         "--naive-signal",

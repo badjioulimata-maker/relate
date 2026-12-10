@@ -15,10 +15,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 class TestBenchmark(unittest.TestCase):
     def test_benchmark_on_example_dataset(self) -> None:
         result = run_benchmark(
-            verdicts_path=REPO_ROOT / "data/exemple/verdicts.json",
-            signals_path=REPO_ROOT / "data/exemple/signaux.jsonl",
-            ground_truth_path=REPO_ROOT / "data/exemple/ground_truth.json",
-            thresholds_path=REPO_ROOT / "config/seuils.json",
+            verdicts_path=REPO_ROOT / "data/example/verdicts.json",
+            signals_path=REPO_ROOT / "data/example/signals.jsonl",
+            ground_truth_path=REPO_ROOT / "data/example/ground_truth.json",
+            thresholds_path=REPO_ROOT / "config/thresholds.json",
         )
         self.assertTrue(result["has_decoys"])
         self.assertEqual(result["multi_signal"]["tp"], 4)
@@ -42,18 +42,18 @@ class TestBenchmark(unittest.TestCase):
             gt_path.write_text(
                 json.dumps(
                     [
-                        {"account_id": "c0001", "cluster": "A", "label": "coordonne"},
-                        {"account_id": "c0002", "cluster": "A", "label": "coordonne"},
-                        {"account_id": "c0005", "cluster": None, "label": "organique"},
+                        {"account_id": "c0001", "cluster": "A", "label": "coordinated"},
+                        {"account_id": "c0002", "cluster": "A", "label": "coordinated"},
+                        {"account_id": "c0005", "cluster": None, "label": "organic"},
                     ]
                 ),
                 encoding="utf-8",
             )
             result = run_benchmark(
-                verdicts_path=REPO_ROOT / "data/exemple/verdicts.json",
-                signals_path=REPO_ROOT / "data/exemple/signaux.jsonl",
+                verdicts_path=REPO_ROOT / "data/example/verdicts.json",
+                signals_path=REPO_ROOT / "data/example/signals.jsonl",
                 ground_truth_path=gt_path,
-                thresholds_path=REPO_ROOT / "config/seuils.json",
+                thresholds_path=REPO_ROOT / "config/thresholds.json",
             )
             self.assertFalse(result["has_decoys"])
             table = format_comparison_table(result)

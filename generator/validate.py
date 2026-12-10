@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Corpus JSON integrity validation and check against config/seuils.json.
-Usage: python3 generator/validate.py --corpus data/corpus --seuils config/seuils.json
+Corpus JSON integrity validation and check against config/thresholds.json.
+Usage: python3 generator/validate.py --corpus data/corpus --thresholds config/thresholds.json
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ def max_in_24h(timestamps: List[datetime]) -> int:
     return best
 
 
-def validate(corpus_dir: Path, seuils_path: Path) -> int:
+def validate(corpus_dir: Path, thresholds_path: Path) -> int:
     errors: List[str] = []
     data = {}
     for name in REQUIRED_FILES:
@@ -61,7 +61,7 @@ def validate(corpus_dir: Path, seuils_path: Path) -> int:
             print(f"FAILED: {e}", file=sys.stderr)
             return 1
 
-    seuils = load_json(seuils_path)
+    thresholds = load_json(thresholds_path)
 
     # 1. Accounts
     accounts: Dict[str, Tuple[str, datetime]] = {}
@@ -151,7 +151,7 @@ def validate(corpus_dir: Path, seuils_path: Path) -> int:
         aid = g["account_id"]
         if aid not in accounts:
             errors.append(f"unknown ground_truth: {aid}")
-        gt[aid] = (g["cluster"] or g["label"], g["label"], g["score_attendu"])
+        gt[aid] = (g["cluster"] or g["label"], g["label"], g["expected_score"])
     if set(gt.keys()) != set(accounts.keys()):
         errors.append("ground_truth.json does not cover exactly 100% of accounts")
 
@@ -162,20 +162,20 @@ def validate(corpus_dir: Path, seuils_path: Path) -> int:
         return 1
 
     print("OK: JSON integrity, references and timestamps validated at 100%.")
-    print(f"Thresholds (config/seuils.json): {seuils}\n")
+    print(f"Thresholds (config/thresholds.json): {thresholds}\n")
 
     groups: Dict[str, List[str]] = defaultdict(list)
     for aid, (group_key, label, _) in gt.items():
-        if label == "leurre":
+        if label == "decoy":
             handle = accounts[aid][0]
             if handle.startswith("@news_fan_"):
-                groups["leurre:fans"].append(aid)
+                groups["decoy:fans"].append(aid)
             elif handle.startswith("@finals_"):
-                groups["leurre:event"].append(aid)
+                groups["decoy:event"].append(aid)
             elif handle.startswith("@new_"):
-                groups["leurre:vague"].append(aid)
+                groups["decoy:wave"].append(aid)
             else:
-                groups["leurre"].append(aid)
+                groups["decoy"].append(aid)
         else:
             groups[group_key].append(aid)
 
@@ -204,10 +204,10 @@ def validate(corpus_dir: Path, seuils_path: Path) -> int:
 
         print(
             f"- {group_key:12s} (n={len(members):3d}) | "
-            f"24h creation peak={peak_24h:2d} (threshold {seuils['rafale_creation']}) | "
-            f"max accounts/device={max_dev:2d} (threshold {seuils['appareil_partage']}) | "
-            f"internal follows={internal_ratio:.2f} (threshold {seuils['communaute_fermee']}) | "
-            f"max co_sharers/link={max_co_sharers_link:2d} (threshold {seuils['co_amplification']}) | "
+            f"24h creation peak={peak_24h:2d} (threshold {thresholds['creation_burst']}) | "
+            f"max accounts/device={max_dev:2d} (threshold {thresholds['shared_device']}) | "
+            f"internal follows={internal_ratio:.2f} (threshold {thresholds['closed_community']}) | "
+            f"max co_sharers/link={max_co_sharers_link:2d} (threshold {thresholds['co_amplification']}) | "
             f"median delay={median_delay_s:6.0f}s"
         )
 
@@ -215,11 +215,11 @@ def validate(corpus_dir: Path, seuils_path: Path) -> int:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Validate data/corpus/ against ingest.py and config/seuils.json")
+    parser = argparse.ArgumentParser(description="Validate data/corpus/ against ingest.py and config/thresholds.json")
     parser.add_argument("--corpus", type=Path, default=Path("data/corpus"))
-    parser.add_argument("--seuils", type=Path, default=Path("config/seuils.json"))
+    parser.add_argument("--thresholds", type=Path, default=Path("config/thresholds.json"))
     args = parser.parse_args()
-    sys.exit(validate(args.corpus, args.seuils))
+    sys.exit(validate(args.corpus, args.thresholds))
 
 
 if __name__ == "__main__":

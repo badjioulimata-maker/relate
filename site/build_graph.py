@@ -8,8 +8,8 @@ Usage (example dataset, the default):
   python site/build_graph.py
 
 Usage (full corpus, once Madix delivers and ingest.py has run):
-  python site/build_graph.py --db data/faux-mouvement.rl \
-      --verdicts data/verdicts.json --signals data/signaux.jsonl \
+  python site/build_graph.py --db data/fake-movement.rl \
+      --verdicts data/verdicts.json --signals data/signals.jsonl \
       --ground-truth data/corpus/ground_truth.json \
       --out site/graph.json --dataset "full corpus (673 accounts)"
 """
@@ -40,10 +40,10 @@ def load_jsonl(path):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--db", default="data/exemple/exemple.rl")
-    parser.add_argument("--verdicts", default="data/exemple/verdicts.json")
-    parser.add_argument("--signals", default="data/exemple/signaux.jsonl")
-    parser.add_argument("--ground-truth", default="data/exemple/ground_truth.json")
+    parser.add_argument("--db", default="data/example/example.rl")
+    parser.add_argument("--verdicts", default="data/example/verdicts.json")
+    parser.add_argument("--signals", default="data/example/signals.jsonl")
+    parser.add_argument("--ground-truth", default="data/example/ground_truth.json")
     parser.add_argument("--out", default="site/graph.json")
     parser.add_argument("--dataset", default="example (12 accounts)")
     args = parser.parse_args(argv)
@@ -80,7 +80,7 @@ def main(argv=None):
         t = truth.get(aid, {})
         if v.get("is_coordinated"):
             status = "coordinated"
-        elif t.get("label") == "leurre":
+        elif t.get("label") == "decoy":
             status = "decoy"
         else:
             status = "organic"
@@ -117,7 +117,7 @@ def main(argv=None):
             for e in follows
         ],
         "benchmark": {
-            # Example-dataset benchmark (agent/benchmark.py on data/exemple/).
+            # Example-dataset benchmark (agent/benchmark.py on data/example/).
             # Re-run benchmark.py on the full corpus and replace these
             # numbers when rebuilding graph.json for the full dataset.
             "dataset": "example (12 accounts)",

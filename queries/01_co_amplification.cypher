@@ -1,5 +1,5 @@
 // 1. Co-amplification — accounts linked by a shared target.
-// Returns (account, link, co_sharers). Threshold: >= 3 (config/seuils.json).
+// Returns (account, link, co_sharers). Threshold: >= 3 (config/thresholds.json).
 // mamann's role — tested 8 Dec against the mini-corpus (c0004/c0005 = 1).
 //
 // NOTE: the naive form

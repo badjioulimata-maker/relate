@@ -3,7 +3,7 @@
 All Cypher queries strictly target the frozen graph schema and never touch
 ground_truth.json. Each tool returns structured facts plus 3-part ProofItem
 objects (graph path + quantified facts + normative threshold justification),
-with a clean fallback to signaux.jsonl when Relate is unavailable.
+with a clean fallback to signals.jsonl when Relate is unavailable.
 """
 
 from __future__ import annotations
@@ -73,9 +73,9 @@ def _convergence_note(
     if others:
         return (
             f"converges with {', '.join(others)} "
-            f"(score >= score_alerte={thresholds.score_alerte})"
+            f"(score >= alert_score={thresholds.alert_score})"
         )
-    return f"global alert threshold score_alerte={thresholds.score_alerte} (config/seuils.json)"
+    return f"global alert threshold alert_score={thresholds.alert_score} (config/thresholds.json)"
 
 
 def _filter_signals(
@@ -108,7 +108,7 @@ def inspect_cluster_propagation(
         sigs = _filter_signals(
             fallback_signals,
             account_ids,
-            ("co_amplification", "synchronisation_fenetres_24h"),
+            ("co_amplification", "sync_windows_24h"),
         )
         urls = sorted(
             {str(s.evidence["url"]) for s in sigs if isinstance(s.evidence, dict) and "url" in s.evidence}
@@ -132,7 +132,7 @@ def inspect_cluster_propagation(
                     ),
                     justification=(
                         f"Reference threshold co_amplification={thresholds.co_amplification} "
-                        f"(config/seuils.json, signaux.jsonl fallback mode); "
+                        f"(config/thresholds.json, signals.jsonl fallback mode); "
                         f"{_convergence_note('co_amplification', triggered_signals, thresholds)}."
                     ),
                     source="signals_fallback",
@@ -264,8 +264,8 @@ def inspect_cluster_propagation(
                 ),
                 justification=(
                     f"Relate measurement compared against `co_amplification`={thresholds.co_amplification} "
-                    f"and `synchronisation_fenetres_24h`={thresholds.synchronisation_fenetres_24h} "
-                    f"(config/seuils.json); "
+                    f"and `sync_windows_24h`={thresholds.sync_windows_24h} "
+                    f"(config/thresholds.json); "
                     f"{_convergence_note('co_amplification', triggered_signals, thresholds)}."
                 ),
                 source="relate",
@@ -311,7 +311,7 @@ def inspect_follow_structure(
         return {"tool": "inspect_follow_structure", "source": "empty", "proofs": []}
 
     if not client.available:
-        sigs = _filter_signals(fallback_signals, account_ids, ("communaute_fermee",))
+        sigs = _filter_signals(fallback_signals, account_ids, ("closed_community",))
         ratios = [float(s.value) for s in sigs if s.value is not None]
         avg_ratio = round(sum(ratios) / len(ratios), 4) if ratios else None
         proofs: list[ProofItem] = []
@@ -319,16 +319,16 @@ def inspect_follow_structure(
             sample = sigs[0]
             proofs.append(
                 ProofItem(
-                    signal="communaute_fermee",
+                    signal="closed_community",
                     graph_path=f'(:Account {{id: "{sample.account_id}"}})-[:FOLLOWS]->(:Account)',
                     metrics_and_facts=(
-                        f"{len(sigs)} accounts trigger `communaute_fermee` "
+                        f"{len(sigs)} accounts trigger `closed_community` "
                         f"(mean internal ratio: {avg_ratio if avg_ratio is not None else 'N/A'})."
                     ),
                     justification=(
-                        f"Threshold `communaute_fermee`={thresholds.communaute_fermee} (config/seuils.json, "
-                        f"signaux.jsonl fallback mode); "
-                        f"{_convergence_note('communaute_fermee', triggered_signals, thresholds)}."
+                        f"Threshold `closed_community`={thresholds.closed_community} (config/thresholds.json, "
+                        f"signals.jsonl fallback mode); "
+                        f"{_convergence_note('closed_community', triggered_signals, thresholds)}."
                     ),
                     source="signals_fallback",
                     raw_facts={"avg_ratio": avg_ratio},
@@ -352,7 +352,7 @@ def inspect_follow_structure(
 
     if total_outgoing == 0:
         topology = "hidden_no_follow"
-    elif internal_ratio >= thresholds.communaute_fermee:
+    elif internal_ratio >= thresholds.closed_community:
         topology = "closed_clique"
     else:
         topology = "mixed"
@@ -371,15 +371,15 @@ def inspect_follow_structure(
         graph_path = f'(:Account {{id: "{account_ids[0]}"}})-[:FOLLOWS]->(:Account) [0 internal edges]'
         examples = "no internal edges"
 
-    exceeds = internal_ratio >= thresholds.communaute_fermee
+    exceeds = internal_ratio >= thresholds.closed_community
     status_phrase = (
-        f"Exceeds threshold `communaute_fermee`={thresholds.communaute_fermee}"
+        f"Exceeds threshold `closed_community`={thresholds.closed_community}"
         if exceeds
-        else f"Below threshold `communaute_fermee`={thresholds.communaute_fermee} (topology `{topology}`)"
+        else f"Below threshold `closed_community`={thresholds.closed_community} (topology `{topology}`)"
     )
     proofs.append(
         ProofItem(
-            signal="communaute_fermee",
+            signal="closed_community",
             graph_path=graph_path,
             metrics_and_facts=(
                 f"{len(internal_edges)} internal `FOLLOWS` edges / {total_outgoing} outgoing "
@@ -387,8 +387,8 @@ def inspect_follow_structure(
                 f"external edges: {len(external_edges)}). Examples: {examples}."
             ),
             justification=(
-                f"{status_phrase} read from config/seuils.json; "
-                f"{_convergence_note('communaute_fermee', triggered_signals, thresholds)}."
+                f"{status_phrase} read from config/thresholds.json; "
+                f"{_convergence_note('closed_community', triggered_signals, thresholds)}."
             ),
             source="relate",
             raw_facts={
@@ -428,7 +428,7 @@ def inspect_shared_devices(
         return {"tool": "inspect_shared_devices", "source": "empty", "devices": [], "proofs": []}
 
     if not client.available:
-        sigs = _filter_signals(fallback_signals, account_ids, ("appareil_partage",))
+        sigs = _filter_signals(fallback_signals, account_ids, ("shared_device",))
         devices_seen = sorted(
             {
                 str(s.evidence["device_id"])
@@ -441,7 +441,7 @@ def inspect_shared_devices(
             dev_id = devices_seen[0] if devices_seen else "N/A"
             proofs.append(
                 ProofItem(
-                    signal="appareil_partage",
+                    signal="shared_device",
                     graph_path=(
                         f'(:Account {{id: "{sigs[0].account_id}"}})-[:USES_DEVICE]->'
                         f'(:Device {{id: "{dev_id}"}})'
@@ -451,9 +451,9 @@ def inspect_shared_devices(
                         f"shared device(s) ({', '.join(devices_seen[:2]) if devices_seen else 'N/A'})."
                     ),
                     justification=(
-                        f"Threshold `appareil_partage`={thresholds.appareil_partage} (config/seuils.json, "
-                        f"signaux.jsonl fallback mode); "
-                        f"{_convergence_note('appareil_partage', triggered_signals, thresholds)}."
+                        f"Threshold `shared_device`={thresholds.shared_device} (config/thresholds.json, "
+                        f"signals.jsonl fallback mode); "
+                        f"{_convergence_note('shared_device', triggered_signals, thresholds)}."
                     ),
                     source="signals_fallback",
                     raw_facts={"devices": devices_seen},
@@ -497,15 +497,15 @@ def inspect_shared_devices(
                 f'<-[:USES_DEVICE]-(:Account {{id: "{a2}"}})'
             )
             total_users = len(cluster_accs) + len(external_accs)
-            exceeds = total_users >= thresholds.appareil_partage
+            exceeds = total_users >= thresholds.shared_device
             status_phrase = (
-                f"Exceeds threshold `appareil_partage`={thresholds.appareil_partage}"
+                f"Exceeds threshold `shared_device`={thresholds.shared_device}"
                 if exceeds
-                else f"Below threshold `appareil_partage`={thresholds.appareil_partage}"
+                else f"Below threshold `shared_device`={thresholds.shared_device}"
             )
             proofs.append(
                 ProofItem(
-                    signal="appareil_partage",
+                    signal="shared_device",
                     graph_path=graph_path,
                     metrics_and_facts=(
                         f"{len(cluster_accs)} cluster accounts share `{dev_id}` "
@@ -513,8 +513,8 @@ def inspect_shared_devices(
                         f"Examples: `{a1}` ({h1}), `{a2}` ({h2})."
                     ),
                     justification=(
-                        f"{status_phrase} read from config/seuils.json; "
-                        f"{_convergence_note('appareil_partage', triggered_signals, thresholds)}."
+                        f"{status_phrase} read from config/thresholds.json; "
+                        f"{_convergence_note('shared_device', triggered_signals, thresholds)}."
                     ),
                     source="relate",
                     raw_facts=summary,
@@ -526,7 +526,7 @@ def inspect_shared_devices(
         "source": "relate",
         "devices": device_summaries,
         "exceeds_global_threshold": any(
-            (d["cluster_count"] + d["external_count"]) >= thresholds.appareil_partage
+            (d["cluster_count"] + d["external_count"]) >= thresholds.shared_device
             for d in device_summaries
         ),
         "proofs": proofs,
@@ -545,25 +545,25 @@ def inspect_creation_timeline(
         return {"tool": "inspect_creation_timeline", "source": "empty", "accounts": [], "proofs": []}
 
     if not client.available:
-        sigs = _filter_signals(fallback_signals, account_ids, ("rafale_creation",))
+        sigs = _filter_signals(fallback_signals, account_ids, ("creation_burst",))
         proofs: list[ProofItem] = []
         if sigs:
             ev = sigs[0].evidence if isinstance(sigs[0].evidence, dict) else {}
             proofs.append(
                 ProofItem(
-                    signal="rafale_creation",
+                    signal="creation_burst",
                     graph_path=(
                         f'(:Account {{id: "{sigs[0].account_id}", '
                         f'created_at: "{ev.get("created_at", "N/A")}"}})'
                     ),
                     metrics_and_facts=(
-                        f"{len(sigs)} cluster accounts trigger `rafale_creation` "
+                        f"{len(sigs)} cluster accounts trigger `creation_burst` "
                         f"(window: {ev.get('window_start', 'N/A')} -> {ev.get('window_end', 'N/A')})."
                     ),
                     justification=(
-                        f"Threshold `rafale_creation`={thresholds.rafale_creation} (config/seuils.json, "
-                        f"signaux.jsonl fallback mode); "
-                        f"{_convergence_note('rafale_creation', triggered_signals, thresholds)}."
+                        f"Threshold `creation_burst`={thresholds.creation_burst} (config/thresholds.json, "
+                        f"signals.jsonl fallback mode); "
+                        f"{_convergence_note('creation_burst', triggered_signals, thresholds)}."
                     ),
                     source="signals_fallback",
                     raw_facts=ev,
@@ -608,14 +608,14 @@ def inspect_creation_timeline(
             best_window_start = dated[left]["created_at"]
             best_window_end = dated[right - 1]["created_at"]
 
-    exceeds = best_burst_count >= thresholds.rafale_creation
+    exceeds = best_burst_count >= thresholds.creation_burst
     status_phrase = (
-        f"Exceeds threshold `rafale_creation`={thresholds.rafale_creation}"
+        f"Exceeds threshold `creation_burst`={thresholds.creation_burst}"
         if exceeds
-        else f"Below threshold `rafale_creation`={thresholds.rafale_creation} (observed peak: {best_burst_count} creations within 24h)"
+        else f"Below threshold `creation_burst`={thresholds.creation_burst} (observed peak: {best_burst_count} creations within 24h)"
     )
     proof = ProofItem(
-        signal="rafale_creation",
+        signal="creation_burst",
         graph_path=(
             f'(:Account {{id: "{earliest["account_id"]}", created_at: "{_iso(earliest["created_at"])}"}}) '
             f'.. (:Account {{id: "{latest["account_id"]}", created_at: "{_iso(latest["created_at"])}"}})'
@@ -628,8 +628,8 @@ def inspect_creation_timeline(
             f"`{latest['account_id']}` ({latest['handle']})."
         ),
         justification=(
-            f"{status_phrase} read from config/seuils.json; "
-            f"{_convergence_note('rafale_creation', triggered_signals, thresholds)}."
+            f"{status_phrase} read from config/thresholds.json; "
+            f"{_convergence_note('creation_burst', triggered_signals, thresholds)}."
         ),
         source="relate",
         raw_facts={

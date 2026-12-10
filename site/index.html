@@ -9,7 +9,7 @@
   * { box-sizing:border-box; border-radius:0 !important; }
   body { margin:0; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace; background:var(--bg); color:var(--ink); font-size:14px; }
   header { padding:24px 32px 8px; max-width:1100px; margin:0 auto; }
-  header::before { content:"$ ./investigate --corpus data/faux-mouvement.rl"; display:block; color:var(--green); margin-bottom:12px; }
+  header::before { content:"$ ./investigate --corpus data/fake-movement.rl"; display:block; color:var(--green); margin-bottom:12px; }
   h1 { margin:0 0 6px; font-size:22px; text-transform:uppercase; letter-spacing:1px; }
   h1 span { color:var(--red); }
   header p { margin:0; color:var(--muted); max-width:760px; line-height:1.6; }
@@ -83,22 +83,22 @@
 </section>
 
 <footer>
-  Reproduce it: <code>pip install -r requirements.txt</code> then <code>python ingest.py --corpus data/corpus --out data/faux-mouvement.rl --verify</code>. Detection: <code>queries/01_co_amplification.cypher</code> (signal 1). Full report after calibration, 10 Dec. Repo: <code>badjioulimata-maker/relate</code>.
+  Reproduce it: <code>pip install -r requirements.txt</code> then <code>python ingest.py --corpus data/corpus --out data/fake-movement.rl --verify</code>. Detection: <code>queries/01_co_amplification.cypher</code> (signal 1). Full report after calibration, 10 Dec. Repo: <code>badjioulimata-maker/relate</code>.
 </footer>
 
 <script>
 let GRAPH = null;
 const COLORS = { coordinated:"#ff3b30", decoy:"#ffb000", organic:"#6e7681" };
-const NAMES = { co_amplification:"Co-amplification", synchronisation_fenetres_24h:"Time synchronisation", appareil_partage:"Shared device", rafale_creation:"Creation burst", communaute_fermee:"Closed community" };
+const NAMES = { co_amplification:"Co-amplification", sync_windows_24h:"Time synchronisation", shared_device:"Shared device", creation_burst:"Creation burst", closed_community:"Closed community" };
 
 function fmt(v){ return (v===undefined||v===null) ? "—" : String(v); }
 function evidenceText(s){
   const e = s.evidence || {};
   if (s.signal === "co_amplification" && e.url) return "Shared link " + e.url + " with " + (e.co_sharers||"?") + " other accounts sharing it";
-  if (s.signal === "appareil_partage" && e.device_id) return "Device " + e.device_id + " shared with " + (e.co_users||[]).join(", ");
-  if (s.signal === "rafale_creation" && e.window_start) return "Created " + fmt(e.created_at) + ", inside a burst of accounts created together";
-  if (s.signal === "communaute_fermee") return (e.internal_follows||"?") + " of " + (e.total_follows||"?") + " follows stay inside the cluster";
-  if (s.signal === "synchronisation_fenetres_24h" && e.burst_spans_seconds) return "Same content shared in bursts of " + e.burst_spans_seconds.join("s and ") + "s";
+  if (s.signal === "shared_device" && e.device_id) return "Device " + e.device_id + " shared with " + (e.co_users||[]).join(", ");
+  if (s.signal === "creation_burst" && e.window_start) return "Created " + fmt(e.created_at) + ", inside a burst of accounts created together";
+  if (s.signal === "closed_community") return (e.internal_follows||"?") + " of " + (e.total_follows||"?") + " follows stay inside the cluster";
+  if (s.signal === "sync_windows_24h" && e.burst_spans_seconds) return "Same content shared in bursts of " + e.burst_spans_seconds.join("s and ") + "s";
   return "";
 }
 

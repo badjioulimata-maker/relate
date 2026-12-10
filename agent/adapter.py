@@ -1,6 +1,6 @@
 """Single adapter layer translating external JSON/JSONL inputs into stable models.
 
-All external file parsing (config/seuils.json, verdicts.json, signaux.jsonl,
+All external file parsing (config/thresholds.json, verdicts.json, signals.jsonl,
 and ground_truth.json) is isolated here so last-minute schema adjustments from
 teammates only require editing this module.
 """
@@ -21,38 +21,32 @@ from agent.models import (
 )
 
 REQUIRED_THRESHOLD_KEYS: tuple[str, ...] = (
-    "appareil_partage",
+    "shared_device",
     "co_amplification",
-    "communaute_fermee",
-    "rafale_creation",
-    "synchronisation_fenetres_24h",
-    "score_alerte",
+    "closed_community",
+    "creation_burst",
+    "sync_windows_24h",
+    "alert_score",
 )
 
 _COORDINATED_LABELS = {
-    "coordonne",
-    "coordonné",
     "coordinated",
     "planted",
     "astroturf",
     "bot",
-    "alerte",
-    "positif",
+    "alert",
     "positive",
 }
 _DECOY_LABELS = {
-    "leurre",
     "decoy",
     "bait",
     "viral_innocent",
-    "faux_positif_cible",
+    "target_false_positive",
 }
 _ORGANIC_LABELS = {
-    "organique",
     "organic",
     "normal",
     "innocent",
-    "negatif",
     "negative",
     "benign",
 }
@@ -112,7 +106,7 @@ def _parse_bool_verdict(value: Any, context: str) -> bool:
 
 
 def load_thresholds(path: str | Path) -> Thresholds:
-    """Load and validate detection thresholds from config/seuils.json."""
+    """Load and validate detection thresholds from config/thresholds.json."""
     file_path = Path(path)
     if not file_path.exists():
         raise AdapterError(f"Thresholds file not found: {file_path}")
@@ -134,12 +128,12 @@ def load_thresholds(path: str | Path) -> Thresholds:
         _require_number(data[key], key, str(file_path))
 
     return Thresholds(
-        appareil_partage=int(data["appareil_partage"]),
+        shared_device=int(data["shared_device"]),
         co_amplification=int(data["co_amplification"]),
-        communaute_fermee=float(data["communaute_fermee"]),
-        rafale_creation=int(data["rafale_creation"]),
-        synchronisation_fenetres_24h=int(data["synchronisation_fenetres_24h"]),
-        score_alerte=int(data["score_alerte"]),
+        closed_community=float(data["closed_community"]),
+        creation_burst=int(data["creation_burst"]),
+        sync_windows_24h=int(data["sync_windows_24h"]),
+        alert_score=int(data["alert_score"]),
         raw=dict(data),
     )
 
@@ -180,7 +174,7 @@ def load_verdicts(
     thresholds: Thresholds,
     warnings_out: list[str] | None = None,
 ) -> list[AccountVerdict]:
-    """Load account verdicts from verdicts.json using score_alerte from thresholds."""
+    """Load account verdicts from verdicts.json using alert_score from thresholds."""
     file_path = Path(path)
     if not file_path.exists():
         raise AdapterError(f"Verdicts file not found: {file_path}")
@@ -190,7 +184,7 @@ def load_verdicts(
         raise AdapterError(f"Invalid JSON in verdicts file {file_path}: {exc}") from exc
 
     entries = _unwrap_list(
-        raw_data, ("verdicts", "accounts", "comptes", "results"), str(file_path), warnings_out
+        raw_data, ("verdicts", "accounts", "results"), str(file_path), warnings_out
     )
 
     records: list[AccountVerdict] = []
@@ -198,7 +192,7 @@ def load_verdicts(
     for idx, entry in enumerate(entries):
         ctx = f"{file_path.name}#{idx}"
         found_id, raw_id = _extract_field(
-            entry, "account_id", ("compte", "id", "account"), ctx, warnings_out
+            entry, "account_id", ("account", "id"), ctx, warnings_out
         )
         if not found_id or not isinstance(raw_id, str) or not raw_id.strip():
             raise AdapterError(f"[{ctx}] Missing or invalid critical field 'account_id'.")
@@ -210,7 +204,7 @@ def load_verdicts(
         found_signals, raw_signals = _extract_field(
             entry,
             "signals_triggered",
-            ("signaux_declenches", "signaux", "signals", "triggered_signals"),
+            ("signals_triggered", "signals", "triggered_signals"),
             ctx,
             warnings_out,
         )
@@ -229,7 +223,7 @@ def load_verdicts(
         found_verdict, raw_verdict = _extract_field(
             entry,
             "is_coordinated",
-            ("verdict", "coordinated", "coordonne", "alerte"),
+            ("verdict", "coordinated", "alert"),
             ctx,
             warnings_out,
         )
@@ -251,10 +245,10 @@ def load_verdicts(
         if found_verdict:
             is_coordinated = _parse_bool_verdict(raw_verdict, ctx)
         else:
-            is_coordinated = score >= thresholds.score_alerte
+            is_coordinated = score >= thresholds.alert_score
 
         _, raw_cluster = _extract_field(
-            entry, "cluster", ("cluster_id", "groupe"), ctx, warnings_out
+            entry, "cluster", ("cluster_id", "group"), ctx, warnings_out
         )
         cluster = str(raw_cluster).strip() if raw_cluster not in (None, "") else None
 
@@ -279,7 +273,7 @@ def load_signals(
     path: str | Path,
     warnings_out: list[str] | None = None,
 ) -> list[SignalRecord]:
-    """Load raw per-account signal evidence from signaux.jsonl."""
+    """Load raw per-account signal evidence from signals.jsonl."""
     file_path = Path(path)
     if not file_path.exists():
         raise AdapterError(f"Signals file not found: {file_path}")
@@ -299,7 +293,7 @@ def load_signals(
             parsed = json.loads(text)
         except json.JSONDecodeError as exc:
             raise AdapterError(f"Invalid JSON in signals file {file_path}: {exc}") from exc
-        raw_entries = _unwrap_list(parsed, ("signals", "signaux"), str(file_path), warnings_out)
+        raw_entries = _unwrap_list(parsed, ("signals",), str(file_path), warnings_out)
     else:
         for lineno, line in enumerate(text.splitlines(), start=1):
             stripped = line.strip()
@@ -319,13 +313,13 @@ def load_signals(
 
     known_meta_keys = {
         "account_id",
-        "compte",
+        "account",
         "id",
         "account",
         "signal",
         "type",
         "signal_name",
-        "nom_signal",
+        "signal_name",
         "triggered",
         "declenche",
         "active",
@@ -347,14 +341,14 @@ def load_signals(
     for idx, entry in enumerate(raw_entries):
         ctx = f"{file_path.name}#{idx + 1}"
         found_id, raw_id = _extract_field(
-            entry, "account_id", ("compte", "id", "account"), ctx, warnings_out
+            entry, "account_id", ("account", "id"), ctx, warnings_out
         )
         if not found_id or not isinstance(raw_id, str) or not raw_id.strip():
             raise AdapterError(f"[{ctx}] Missing or invalid critical field 'account_id'.")
         account_id = raw_id.strip()
 
         found_sig, raw_sig = _extract_field(
-            entry, "signal", ("signal_name", "nom_signal", "type"), ctx, warnings_out
+            entry, "signal", ("signal_name", "signal_name", "type"), ctx, warnings_out
         )
         if not found_sig or not isinstance(raw_sig, str) or not raw_sig.strip():
             raise AdapterError(f"[{ctx}] Missing or invalid critical field 'signal'.")
@@ -431,7 +425,7 @@ def load_ground_truth(
         raise AdapterError(f"Invalid JSON in ground truth file {file_path}: {exc}") from exc
 
     entries = _unwrap_list(
-        raw_data, ("ground_truth", "accounts", "comptes"), str(file_path), warnings_out
+        raw_data, ("ground_truth", "accounts"), str(file_path), warnings_out
     )
 
     records: list[TruthRecord] = []
@@ -439,7 +433,7 @@ def load_ground_truth(
     for idx, entry in enumerate(entries):
         ctx = f"{file_path.name}#{idx}"
         found_id, raw_id = _extract_field(
-            entry, "account_id", ("compte", "id", "account"), ctx, warnings_out
+            entry, "account_id", ("account", "id"), ctx, warnings_out
         )
         if not found_id or not isinstance(raw_id, str) or not raw_id.strip():
             raise AdapterError(f"[{ctx}] Missing or invalid critical field 'account_id'.")
@@ -449,25 +443,25 @@ def load_ground_truth(
             entry, "label", ("category", "categorie", "classe"), ctx, warnings_out
         )
         found_planted, raw_planted = _extract_field(
-            entry, "is_planted", ("is_coordinated", "coordonne"), ctx, warnings_out
+            entry, "is_planted", ("is_coordinated", "coordinated"), ctx, warnings_out
         )
 
         if found_label and isinstance(raw_label, str) and raw_label.strip():
             norm = raw_label.strip().lower()
             if norm in _COORDINATED_LABELS:
-                canonical_label = "coordonne"
+                canonical_label = "coordinated"
             elif norm in _DECOY_LABELS:
-                canonical_label = "leurre"
+                canonical_label = "decoy"
                 has_decoy = True
             elif norm in _ORGANIC_LABELS:
-                canonical_label = "organique"
+                canonical_label = "organic"
             else:
                 raise AdapterError(
                     f"[{ctx}] Unsupported ground-truth label '{raw_label}' for '{account_id}'."
                 )
             raw_label_str = raw_label.strip()
         elif found_planted and isinstance(raw_planted, bool):
-            canonical_label = "coordonne" if raw_planted else "organique"
+            canonical_label = "coordinated" if raw_planted else "organic"
             raw_label_str = str(raw_planted)
         else:
             raise AdapterError(
@@ -475,15 +469,15 @@ def load_ground_truth(
             )
 
         _, raw_cluster = _extract_field(
-            entry, "cluster", ("cluster_id", "groupe"), ctx, warnings_out
+            entry, "cluster", ("cluster_id", "group"), ctx, warnings_out
         )
         cluster = str(raw_cluster).strip() if raw_cluster not in (None, "") else None
 
         _, raw_expected = _extract_field(
-            entry, "score_attendu", ("expected_score",), ctx, warnings_out
+            entry, "expected_score", ("expected_score",), ctx, warnings_out
         )
         expected_score = (
-            _require_number(raw_expected, "score_attendu", ctx)
+            _require_number(raw_expected, "expected_score", ctx)
             if raw_expected is not None
             else None
         )
@@ -500,7 +494,7 @@ def load_ground_truth(
 
     if records and not has_decoy:
         _emit_warning(
-            f"[{file_path.name}] No decoy ('leurre') labels found; benchmark will fall back to global FPR.",
+            f"[{file_path.name}] No decoy labels found; benchmark will fall back to global FPR.",
             warnings_out,
         )
 

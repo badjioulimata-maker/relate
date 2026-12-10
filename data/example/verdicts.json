@@ -5,10 +5,10 @@
     "score": 5,
     "signals_triggered": [
       "co_amplification",
-      "synchronisation_fenetres_24h",
-      "appareil_partage",
-      "rafale_creation",
-      "communaute_fermee"
+      "sync_windows_24h",
+      "shared_device",
+      "creation_burst",
+      "closed_community"
     ],
     "cluster": "A",
     "is_coordinated": true
@@ -19,10 +19,10 @@
     "score": 5,
     "signals_triggered": [
       "co_amplification",
-      "synchronisation_fenetres_24h",
-      "appareil_partage",
-      "rafale_creation",
-      "communaute_fermee"
+      "sync_windows_24h",
+      "shared_device",
+      "creation_burst",
+      "closed_community"
     ],
     "cluster": "A",
     "is_coordinated": true
@@ -33,10 +33,10 @@
     "score": 5,
     "signals_triggered": [
       "co_amplification",
-      "synchronisation_fenetres_24h",
-      "appareil_partage",
-      "rafale_creation",
-      "communaute_fermee"
+      "sync_windows_24h",
+      "shared_device",
+      "creation_burst",
+      "closed_community"
     ],
     "cluster": "A",
     "is_coordinated": true
@@ -47,10 +47,10 @@
     "score": 5,
     "signals_triggered": [
       "co_amplification",
-      "synchronisation_fenetres_24h",
-      "appareil_partage",
-      "rafale_creation",
-      "communaute_fermee"
+      "sync_windows_24h",
+      "shared_device",
+      "creation_burst",
+      "closed_community"
     ],
     "cluster": "A",
     "is_coordinated": true

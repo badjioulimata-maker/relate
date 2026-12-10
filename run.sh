@@ -2,8 +2,8 @@
 # Runner for Hidden Coordination Detection (Relate by Neo4j Hackathon)
 #
 # Usage:
-#   ./run.sh --example   # Run investigative agent + benchmark on data/exemple/ (offline)
-#   ./run.sh             # Run on data/verdicts.json + data/signaux.jsonl if present,
+#   ./run.sh --example   # Run investigative agent + benchmark on data/example/ (offline)
+#   ./run.sh             # Run on data/verdicts.json + data/signals.jsonl if present,
 #                        # otherwise run the --example demo cleanly.
 
 set -euo pipefail
@@ -27,22 +27,22 @@ fi
 MODE="${1:-auto}"
 
 run_example() {
-  echo "[relate] Running investigative agent on data/exemple/ (with data/exemple/exemple.rl)..."
+  echo "[relate] Running investigative agent on data/example/ (with data/example/example.rl)..."
   "$PYTHON" -m agent.investigate \
-    --verdicts data/exemple/verdicts.json \
-    --signals data/exemple/signaux.jsonl \
-    --thresholds config/seuils.json \
-    --db data/exemple/exemple.rl \
-    --out data/exemple/rapport.md \
+    --verdicts data/example/verdicts.json \
+    --signals data/example/signals.jsonl \
+    --thresholds config/thresholds.json \
+    --db data/example/example.rl \
+    --out data/example/report.md \
     --mode auto
 
   echo ""
-  echo "[relate] Running deterministic benchmark on data/exemple/..."
+  echo "[relate] Running deterministic benchmark on data/example/..."
   "$PYTHON" -m agent.benchmark \
-    --verdicts data/exemple/verdicts.json \
-    --signals data/exemple/signaux.jsonl \
-    --ground-truth data/exemple/ground_truth.json \
-    --thresholds config/seuils.json
+    --verdicts data/example/verdicts.json \
+    --signals data/example/signals.jsonl \
+    --ground-truth data/example/ground_truth.json \
+    --thresholds config/thresholds.json
 }
 
 if [[ "$MODE" == "--example" ]]; then
@@ -50,14 +50,14 @@ if [[ "$MODE" == "--example" ]]; then
   exit 0
 fi
 
-if [[ -f "data/verdicts.json" && -f "data/signaux.jsonl" ]]; then
-  echo "[relate] Running investigative agent on data/faux-mouvement.rl..."
+if [[ -f "data/verdicts.json" && -f "data/signals.jsonl" ]]; then
+  echo "[relate] Running investigative agent on data/fake-movement.rl..."
   "$PYTHON" -m agent.investigate \
     --verdicts data/verdicts.json \
-    --signals data/signaux.jsonl \
-    --thresholds config/seuils.json \
-    --db data/faux-mouvement.rl \
-    --out rapport.md \
+    --signals data/signals.jsonl \
+    --thresholds config/thresholds.json \
+    --db data/fake-movement.rl \
+    --out report.md \
     --mode auto
 
   if [[ -f "data/corpus/ground_truth.json" ]]; then
@@ -65,11 +65,11 @@ if [[ -f "data/verdicts.json" && -f "data/signaux.jsonl" ]]; then
     echo "[relate] Running deterministic benchmark on data/corpus/ground_truth.json..."
     "$PYTHON" -m agent.benchmark \
       --verdicts data/verdicts.json \
-      --signals data/signaux.jsonl \
+      --signals data/signals.jsonl \
       --ground-truth data/corpus/ground_truth.json \
-      --thresholds config/seuils.json
+      --thresholds config/thresholds.json
   fi
 else
-  echo "[relate] data/verdicts.json or data/signaux.jsonl not yet generated; running --example demo."
+  echo "[relate] data/verdicts.json or data/signals.jsonl not yet generated; running --example demo."
   run_example
 fi

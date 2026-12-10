@@ -3,7 +3,7 @@
 Synthetic corpus generator — Relate I2 Project (Madix's role).
 
 Produces the 8 JSON files in data/corpus/ matching ingest.py,
-config/seuils.json, queries/01_co_amplification.cypher and agent/CONTRAT_ENTREES.md:
+config/thresholds.json, queries/01_co_amplification.cypher and agent/INPUT_CONTRACT.md:
   - accounts.json      : [{id, handle, created_at}]
   - posts.json         : [{id, author_id, ts, text}]
   - shares.json        : [{account_id, post_id, ts}]
@@ -11,7 +11,7 @@ config/seuils.json, queries/01_co_amplification.cypher and agent/CONTRAT_ENTREES
   - hashtags.json      : [{post_id, name}]
   - devices.json       : [{id, account_id}]
   - follows.json       : [{source_id, target_id}]
-  - ground_truth.json  : [{account_id, cluster, label, score_attendu}] (outside Relate)
+  - ground_truth.json  : [{account_id, cluster, label, expected_score}] (outside Relate)
 
 Milestones:
   - v1   (8 Dec): 600 organic accounts + 45 Cluster A accounts (noisy, 5/5 signals)
@@ -185,7 +185,7 @@ class Corpus:
     devices: Set[Tuple[str, str]] = field(default_factory=set)               # (device_id, account_id)
     follows: Set[Tuple[str, str]] = field(default_factory=set)               # (source_id, target_id)
 
-    # Ground truth: account_id -> (cluster, label, score_attendu)  # labels and field names are frozen by the agent contract, do not translate
+    # Ground truth: account_id -> (cluster, label, expected_score)  # labels and field names follow the agent contract (English since 10 Dec 2026)
     ground_truth: Dict[str, Tuple[Optional[str], str, int]] = field(default_factory=dict)
 
     _next_acc: int = 1
@@ -199,7 +199,7 @@ class Corpus:
         created_at: datetime,
         label: str,
         cluster: Optional[str],
-        score_attendu: int,
+        expected_score: int,
     ) -> str:
         acc_id = f"c{self._next_acc:04d}"
         self._next_acc += 1
@@ -211,7 +211,7 @@ class Corpus:
             suffix += 1
         self._used_handles.add(clean)
         self.accounts[acc_id] = (clean, created_at)
-        self.ground_truth[acc_id] = (cluster, label, score_attendu)
+        self.ground_truth[acc_id] = (cluster, label, expected_score)
         return acc_id
 
     def new_device_id(self) -> str:
@@ -278,7 +278,7 @@ def make_organic_handle(rng: random.Random) -> str:
 
 def generate_organic_population(corpus: Corpus, rng: random.Random, count: int = NUM_ORGANIC) -> Dict[str, List[str]]:
     """
-    Generates 600 organic accounts calibrated below every threshold in config/seuils.json:
+    Generates 600 organic accounts calibrated below every threshold in config/thresholds.json:
     - Creation spread over ~19 months (< 10 creations/24h)
     - 1 personal device (+ 15% second device) and 6 households of 2 people (< 3 accounts/device)
     - Open topic communities (50% same topic, 50% other topics)
@@ -296,9 +296,9 @@ def generate_organic_population(corpus: Corpus, rng: random.Random, count: int =
         acc_id = corpus.add_account(
             handle=make_organic_handle(rng),
             created_at=created_at,
-            label="organique",
+            label="organic",
             cluster=None,
-            score_attendu=0,
+            expected_score=0,
         )
         all_organic.append(acc_id)
         by_topic[topic].append(acc_id)
@@ -405,18 +405,18 @@ def generate_cluster_a(
     size: int = NUM_CLUSTER_A,
 ) -> List[str]:
     """
-    Generates Cluster A (45 accounts, noisy), clearly above the 5 thresholds in config/seuils.json:
-    1. rafale_creation (>= 10/24h)          : 45 accounts created in 25 minutes (2026-12-06 02:10-02:35)
-    2. appareil_partage (>= 3 accounts/dev) : 6 shared devices (7-8 accounts per device)
-    3. communaute_fermee (>= 0.80 internal) : ~75% internal density, 1-2 external follows (> 93% internal)
+    Generates Cluster A (45 accounts, noisy), clearly above the 5 thresholds in config/thresholds.json:
+    1. creation_burst (>= 10/24h)          : 45 accounts created in 25 minutes (2026-12-06 02:10-02:35)
+    2. shared_device (>= 3 accounts/dev) : 6 shared devices (7-8 accounts per device)
+    3. closed_community (>= 0.80 internal) : ~75% internal density, 1-2 external follows (> 93% internal)
     4. co_amplification (>= 3 co-sharers)   : 16 posts on 4 target links, 38-43 co-sharers/link
-    5. synchronisation_fenetres_24h (>= 3)  : 16 grouped share waves in 15-90s (6 of them in 24h)
+    5. sync_windows_24h (>= 3)  : 16 groupd share waves in 15-90s (6 of them in 24h)
     """
     burst_start = datetime(2026, 12, 6, 2, 10, 0)
     burst_end = burst_start + timedelta(minutes=25)
 
     shared_devices = [corpus.new_device_id() for _ in range(6)]
-    prefixes = ["info_flash", "free_echo", "direct_news", "citizen_alert", "real_voice", "pulse_news"]
+    prefixes = ["flash_info", "free_echo", "direct_news", "citizen_alert", "real_voice", "pulse_news"]
 
     cluster_ids: List[str] = []
     for i in range(size):
@@ -425,9 +425,9 @@ def generate_cluster_a(
         acc_id = corpus.add_account(
             handle=handle,
             created_at=created_at,
-            label="coordonne",
+            label="coordinated",
             cluster="A",
-            score_attendu=5,
+            expected_score=5,
         )
         cluster_ids.append(acc_id)
         corpus.assign_device(acc_id, shared_devices[i % len(shared_devices)])
@@ -478,13 +478,13 @@ def generate_cluster_b(
 ) -> List[str]:
     """
     Generates Cluster B (28 accounts, discreet): coordinated but below the
-    alert threshold (score_attendu = 2/5, alert threshold = 3).
+    alert threshold (expected_score = 2/5, alert threshold = 3).
     Only 2 signals are crossed:
-    1. communaute_fermee (~0.83, threshold 0.80): internal density 0.55 + 3 external follows
+    1. closed_community (~0.83, threshold 0.80): internal density 0.55 + 3 external follows
     2. co_amplification (22 co-sharers/link, threshold 3): 23 sharers out of 28 per post
     The other 3 stay clean:
-    - rafale_creation: creations spread 24 Nov - 5 Dec (max ~6/24h, threshold 10)
-    - appareil_partage: 14 devices, 2 accounts per device (threshold 3)
+    - creation_burst: creations spread 24 Nov - 5 Dec (max ~6/24h, threshold 10)
+    - shared_device: 14 devices, 2 accounts per device (threshold 3)
     - synchronisation: shares spread from 20 min to 4 h, no tight wave
     Calibration question for 10 Dec (with mamann): B is at 2/5, below the alert
     of 3. Should the alert be lowered to 2 (B detected, decoys at 1 spared) or
@@ -504,9 +504,9 @@ def generate_cluster_b(
         acc_id = corpus.add_account(
             handle=handle,
             created_at=created_at,
-            label="coordonne",
+            label="coordinated",
             cluster="B",
-            score_attendu=2,
+            expected_score=2,
         )
         cluster_ids.append(acc_id)
         corpus.assign_device(acc_id, shared_devices[i % len(shared_devices)])
@@ -569,7 +569,7 @@ def generate_decoys(
     organic_ids: List[str],
 ) -> Dict[str, List[str]]:
     """
-    Generates the 3 decoys (label 'leurre', cluster None, score_attendu = 1):
+    Generates the 3 decoys (label 'decoy', cluster None, expected_score = 1):
     each triggers only ONE signal, to trap naive single-signal detection
     without ever reaching the multi-signal alert (3).
     - fans: 25 accounts sharing massively 1 dedicated viral organic post
@@ -579,7 +579,7 @@ def generate_decoys(
       2-6 minutes -> synchronisation only (3 waves/24h, threshold 3).
       No shared link: 0 co-sharers on links (strictly below threshold 3).
     - wave: 15 accounts created on the same day (7 Dec, 15 in 24h, threshold 10)
-      -> rafale_creation only. Otherwise organic behaviour.
+      -> creation_burst only. Otherwise organic behaviour.
     """
     decoys: Dict[str, List[str]] = {"fans": [], "event": [], "wave": []}
 
@@ -598,9 +598,9 @@ def generate_decoys(
         acc_id = corpus.add_account(
             handle=f"@news_fan_{i + 1:02d}",
             created_at=random_dt(rng, ORG_CREATION_START, ORG_CREATION_END),
-            label="leurre",
+            label="decoy",
             cluster=None,
-            score_attendu=1,
+            expected_score=1,
         )
         decoys["fans"].append(acc_id)
         corpus.assign_device(acc_id, corpus.new_device_id())
@@ -617,9 +617,9 @@ def generate_decoys(
         acc_id = corpus.add_account(
             handle=f"@finals_supporter_{i + 1:02d}",
             created_at=random_dt(rng, ORG_CREATION_START, ORG_CREATION_END),
-            label="leurre",
+            label="decoy",
             cluster=None,
-            score_attendu=1,
+            expected_score=1,
         )
         event_ids.append(acc_id)
         decoys["event"].append(acc_id)
@@ -648,9 +648,9 @@ def generate_decoys(
         acc_id = corpus.add_account(
             handle=f"@new_dec_{i + 1:02d}",
             created_at=random_dt(rng, wave_start, wave_end),
-            label="leurre",
+            label="decoy",
             cluster=None,
-            score_attendu=1,
+            expected_score=1,
         )
         decoys["wave"].append(acc_id)
         corpus.assign_device(acc_id, corpus.new_device_id())
@@ -710,7 +710,7 @@ def export_corpus(corpus: Corpus, out_dir: Path) -> Dict[str, int]:
             "account_id": aid,
             "cluster": cluster,
             "label": label,
-            "score_attendu": score,
+            "expected_score": score,
         }
         for aid, (cluster, label, score) in sorted(corpus.ground_truth.items())
     ]

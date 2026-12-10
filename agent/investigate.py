@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Investigative agent for hidden online coordination using Relate 1.4.0.
 
-Reads verdicts.json, signaux.jsonl, and config/seuils.json through agent/adapter.py,
+Reads verdicts.json, signals.jsonl, and config/thresholds.json through agent/adapter.py,
 queries Relate in read-only mode via the 4 bounded Cypher tools in agent/tools.py,
 and writes a structured Markdown investigation report with 3-part proofs.
 
@@ -43,8 +43,8 @@ _SYSTEM_PROMPT = (
     "timestamps, device IDs, or URLs: cite only exact facts returned by the tools. "
     "Never claim a threshold is met or exceeded when exceeds_global_threshold is false; "
     "distinguish clearly between POSTED (authored) and SHARED (amplified) using posts_authored; "
-    "cite only the 5 canonical signal names (co_amplification, synchronisation_fenetres_24h, "
-    "appareil_partage, rafale_creation, communaute_fermee)."
+    "cite only the 5 canonical signal names (co_amplification, sync_windows_24h, "
+    "shared_device, creation_burst, closed_community)."
 )
 
 
@@ -314,7 +314,7 @@ def _format_account_evidence(
 def render_report(
     verdicts: list[AccountVerdict],
     signals_by_account: dict[str, list[SignalRecord]],
-    cluster_dossiers: list[dict[str, Any]],
+    cluster_reports: list[dict[str, Any]],
     thresholds: Thresholds,
     db_path: str | Path | None,
     graph_available: bool,
@@ -334,18 +334,18 @@ def render_report(
         f"({'connected read-only' if graph_available else f'degraded mode: {unavailable_reason}'})",
         f"- **Accounts evaluated**: {len(verdicts)}",
         f"- **Accounts flagged as coordinated**: {len(coordinated)}",
-        f"- **Clusters detected**: {len(cluster_dossiers)}",
+        f"- **Clusters detected**: {len(cluster_reports)}",
         "",
-        "### Active Thresholds (`config/seuils.json`)",
+        "### Active Thresholds (`config/thresholds.json`)",
         "",
         "| Parameter | Threshold |",
         "| --- | ---: |",
-        f"| `score_alerte` | {thresholds.score_alerte} |",
+        f"| `alert_score` | {thresholds.alert_score} |",
         f"| `co_amplification` | {thresholds.co_amplification} |",
-        f"| `synchronisation_fenetres_24h` | {thresholds.synchronisation_fenetres_24h} |",
-        f"| `appareil_partage` | {thresholds.appareil_partage} |",
-        f"| `rafale_creation` | {thresholds.rafale_creation} |",
-        f"| `communaute_fermee` | {thresholds.communaute_fermee} |",
+        f"| `sync_windows_24h` | {thresholds.sync_windows_24h} |",
+        f"| `shared_device` | {thresholds.shared_device} |",
+        f"| `creation_burst` | {thresholds.creation_burst} |",
+        f"| `closed_community` | {thresholds.closed_community} |",
         "",
     ]
 
@@ -356,7 +356,7 @@ def render_report(
             lines.append(f"- {w}")
         lines.append("")
 
-    if not cluster_dossiers:
+    if not cluster_reports:
         lines.append("## Cluster Results")
         lines.append("")
         lines.append("No coordinated accounts detected in the provided verdicts.")
@@ -365,11 +365,11 @@ def render_report(
 
     lines.append("## Cluster Dossiers")
     lines.append("")
-    for dossier in cluster_dossiers:
-        cid = dossier["cluster_id"]
-        members: list[AccountVerdict] = dossier["members"]
-        roles: dict[str, str] = dossier["roles"]
-        proofs: list[ProofItem] = dossier["proofs"]
+    for report in cluster_reports:
+        cid = report["cluster_id"]
+        members: list[AccountVerdict] = report["members"]
+        roles: dict[str, str] = report["roles"]
+        proofs: list[ProofItem] = report["proofs"]
 
         lines.append(f"### Cluster `{cid}` — {len(members)} accounts")
         lines.append("")
@@ -383,14 +383,14 @@ def render_report(
             )
         lines.append("")
 
-        if dossier.get("llm_narrative"):
-            calls = ", ".join(dossier.get("tool_calls_made") or [])
+        if report.get("llm_narrative"):
+            calls = ", ".join(report.get("tool_calls_made") or [])
             lines.append("#### Analytical Synthesis (LLM Agent)")
             lines.append("")
             if calls:
                 lines.append(f"*Relate tools invoked by agent:* `{calls}`")
                 lines.append("")
-            lines.append(dossier["llm_narrative"])
+            lines.append(report["llm_narrative"])
             lines.append("")
 
         lines.append("#### Structured Proofs (3-Part Format)")
@@ -414,9 +414,9 @@ def render_report(
 def run_investigation(
     verdicts_path: str | Path,
     signals_path: str | Path,
-    thresholds_path: str | Path = "config/seuils.json",
+    thresholds_path: str | Path = "config/thresholds.json",
     db_path: str | Path | None = None,
-    out_path: str | Path = "rapport.md",
+    out_path: str | Path = "report.md",
     mode: str = "auto",
     llm_base_url: str | None = None,
     llm_model: str | None = None,
@@ -463,14 +463,14 @@ def run_investigation(
                 )
                 mode_used = "deterministic (fallback from llm)"
 
-    dossiers: list[dict[str, Any]] = []
+    reports: list[dict[str, Any]] = []
     with RelateGraphClient(db_path) as client:
         graph_available = client.available
         unavailable_reason = client.unavailable_reason
         for cluster_id in sorted(clusters):
             if active_llm is not None:
                 try:
-                    dossier = investigate_cluster_llm(
+                    report = investigate_cluster_llm(
                         cluster_id=cluster_id,
                         members=clusters[cluster_id],
                         signals_by_account=signals_by_account,
@@ -485,7 +485,7 @@ def run_investigation(
                         "falling back automatically to deterministic mode."
                     )
                     mode_used = "deterministic (fallback after llm error)"
-                    dossier = investigate_cluster_deterministic(
+                    report = investigate_cluster_deterministic(
                         cluster_id=cluster_id,
                         members=clusters[cluster_id],
                         signals_by_account=signals_by_account,
@@ -493,19 +493,19 @@ def run_investigation(
                         thresholds=thresholds,
                     )
             else:
-                dossier = investigate_cluster_deterministic(
+                report = investigate_cluster_deterministic(
                     cluster_id=cluster_id,
                     members=clusters[cluster_id],
                     signals_by_account=signals_by_account,
                     client=client,
                     thresholds=thresholds,
                 )
-            dossiers.append(dossier)
+            reports.append(report)
 
     report = render_report(
         verdicts=verdicts,
         signals_by_account=signals_by_account,
-        cluster_dossiers=dossiers,
+        cluster_reports=reports,
         thresholds=thresholds,
         db_path=db_path,
         graph_available=graph_available,
@@ -522,18 +522,18 @@ def run_investigation(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Relate investigative agent (hidden coordination).")
     parser.add_argument("--verdicts", required=True, help="Path to verdicts.json")
-    parser.add_argument("--signals", required=True, help="Path to signaux.jsonl")
+    parser.add_argument("--signals", required=True, help="Path to signals.jsonl")
     parser.add_argument(
         "--thresholds",
-        default="config/seuils.json",
-        help="Path to config/seuils.json (default: config/seuils.json)",
+        default="config/thresholds.json",
+        help="Path to config/thresholds.json (default: config/thresholds.json)",
     )
     parser.add_argument(
         "--db",
         default=None,
         help="Optional path to Relate .rl database (read-only). Falls back to signals if omitted.",
     )
-    parser.add_argument("--out", default="rapport.md", help="Output Markdown report path")
+    parser.add_argument("--out", default="report.md", help="Output Markdown report path")
     parser.add_argument(
         "--mode",
         choices=("auto", "deterministic", "llm"),

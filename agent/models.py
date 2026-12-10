@@ -7,23 +7,23 @@ from typing import Any
 
 CANONICAL_SIGNALS: tuple[str, ...] = (
     "co_amplification",
-    "synchronisation_fenetres_24h",
-    "appareil_partage",
-    "rafale_creation",
-    "communaute_fermee",
+    "sync_windows_24h",
+    "shared_device",
+    "creation_burst",
+    "closed_community",
 )
 
 
 @dataclass(frozen=True)
 class Thresholds:
-    """Detection thresholds loaded exclusively from config/seuils.json."""
+    """Detection thresholds loaded exclusively from config/thresholds.json."""
 
-    appareil_partage: int
+    shared_device: int
     co_amplification: int
-    communaute_fermee: float
-    rafale_creation: int
-    synchronisation_fenetres_24h: int
-    score_alerte: int
+    closed_community: float
+    creation_burst: int
+    sync_windows_24h: int
+    alert_score: int
     raw: dict[str, Any] = field(default_factory=dict)
 
     def get(self, key: str) -> int | float | None:
@@ -47,7 +47,7 @@ class AccountVerdict:
 
 @dataclass(frozen=True)
 class SignalRecord:
-    """Canonical representation of one raw signal line from signaux.jsonl."""
+    """Canonical representation of one raw signal line from signals.jsonl."""
 
     account_id: str
     signal: str
@@ -74,15 +74,15 @@ class TruthRecord:
     """Canonical ground-truth entry read exclusively by agent/benchmark.py."""
 
     account_id: str
-    label: str  # "coordonne" | "leurre" | "organique"
+    label: str  # "coordinated" | "decoy" | "organic"
     cluster: str | None = None
     expected_score: int | float | None = None
     raw_label: str = ""
 
     @property
     def is_coordinated(self) -> bool:
-        return self.label == "coordonne"
+        return self.label == "coordinated"
 
     @property
     def is_decoy(self) -> bool:
-        return self.label == "leurre"
+        return self.label == "decoy"

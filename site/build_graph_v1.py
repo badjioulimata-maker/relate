@@ -7,7 +7,7 @@ Temporary builder, used until the full detection output exists
 - ground truth from data/corpus/ground_truth.json (labels only, to
   colour nodes — the engine itself never reads it),
 - co-amplification from query 01 run live against the store
-  (queries/01_co_amplification.cypher, threshold 20),
+  (queries/01_co_amplification.cypher, threshold 3),
 - FOLLOWS relationships touching the coordinated cluster.
 
 What the graph shows, honestly: 645 accounts, 45 coordinated
@@ -17,7 +17,7 @@ benchmark block records signal-1 precision/recall only; the
 multi-signal benchmark stays pending until full detection lands.
 
 Usage:
-  python site/build_graph_v1.py [--db data/faux-mouvement.rl] [--out site/graph.json]
+  python site/build_graph_v1.py [--db data/fake-movement.rl] [--out site/graph.json]
 """
 import argparse
 import json
@@ -26,12 +26,12 @@ import sys
 
 import relate
 
-THRESHOLD = 20
+THRESHOLD = 3
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--db", default="data/faux-mouvement.rl")
+    parser.add_argument("--db", default="data/fake-movement.rl")
     parser.add_argument("--ground-truth", default="data/corpus/ground_truth.json")
     parser.add_argument("--query", default="queries/01_co_amplification.cypher")
     parser.add_argument("--out", default="site/graph.json")
@@ -40,7 +40,7 @@ def main(argv=None):
     with open(args.ground_truth, encoding="utf-8") as f:
         gt = json.load(f)
     truth = {r["account_id"]: r for r in gt}
-    planted = {k for k, v in truth.items() if v["label"] == "coordonne"}
+    planted = {k for k, v in truth.items() if v["label"] == "coordinated"}
 
     with open(args.query, encoding="utf-8") as f:
         q01 = "\n".join(
@@ -57,14 +57,14 @@ def main(argv=None):
     )
     accounts = cur.fetchall()
 
-    # Signal 1: co-amplification per (account, link), threshold 20.
+    # Signal 1: co-amplification per (account, link), threshold 3.
     cur.execute(q01)
     coamp = {}  # account -> (best_link, best_co_sharers)
     for row in cur.fetchall():
-        # Query 01 output aliases are the frozen French names.
-        aid = row.get("compte") or row.get("account")
-        link = row.get("lien") or row.get("link")
-        n = row.get("co_partageurs") or row.get("co_sharers") or 0
+        # Query 01 output aliases are the English names (account/link/co_sharers).
+        aid = row.get("account")
+        link = row.get("link")
+        n = row.get("co_sharers") or 0
         if n >= THRESHOLD:
             prev = coamp.get(aid)
             if prev is None or n > prev[1]:

@@ -65,8 +65,8 @@ class _FailingLLMClient:
 
 
 class TestToolsAndAgent(unittest.TestCase):
-    def test_four_tools_on_faux_mouvement_and_exemple(self) -> None:
-        thresholds = load_thresholds(REPO_ROOT / "config/seuils.json")
+    def test_four_tools_on_faux_mouvement_and_example(self) -> None:
+        thresholds = load_thresholds(REPO_ROOT / "config/thresholds.json")
         corpus_gt = load_ground_truth(
             REPO_ROOT / "data/corpus/ground_truth.json", warnings_out=[]
         )
@@ -74,14 +74,14 @@ class TestToolsAndAgent(unittest.TestCase):
             r.account_id for r in corpus_gt if r.is_coordinated and r.cluster == "A"
         ]
         self.assertTrue(cluster_a_ids)
-        with RelateGraphClient(REPO_ROOT / "data/faux-mouvement.rl") as client:
+        with RelateGraphClient(REPO_ROOT / "data/fake-movement.rl") as client:
             self.assertTrue(client.available)
             for name in TOOL_REGISTRY:
                 res = run_tool(name, client, cluster_a_ids, thresholds)
                 self.assertEqual(res["source"], "relate")
                 self.assertGreaterEqual(len(res["proofs"]), 1)
 
-        with RelateGraphClient(REPO_ROOT / "data/exemple/exemple.rl") as client:
+        with RelateGraphClient(REPO_ROOT / "data/example/example.rl") as client:
             self.assertTrue(client.available)
             for name in TOOL_REGISTRY:
                 res = run_tool(name, client, ["c0001", "c0002", "c0003", "c0004"], thresholds)
@@ -96,8 +96,8 @@ class TestToolsAndAgent(unittest.TestCase):
                     self.assertNotIn("Link", proof.graph_path.split("<-[:SHARED")[0])
 
     def test_degraded_mode_without_relate_db(self) -> None:
-        thresholds = load_thresholds(REPO_ROOT / "config/seuils.json")
-        signals = load_signals(REPO_ROOT / "data/exemple/signaux.jsonl")
+        thresholds = load_thresholds(REPO_ROOT / "config/thresholds.json")
+        signals = load_signals(REPO_ROOT / "data/example/signals.jsonl")
         with RelateGraphClient(None) as client:
             self.assertFalse(client.available)
             for name in TOOL_REGISTRY:
@@ -113,12 +113,12 @@ class TestToolsAndAgent(unittest.TestCase):
 
     def test_llm_bounded_loop_and_error_fallback(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            out_llm = Path(tmp) / "rapport_llm.md"
+            out_llm = Path(tmp) / "report_llm.md"
             report = investigate.run_investigation(
-                verdicts_path=REPO_ROOT / "data/exemple/verdicts.json",
-                signals_path=REPO_ROOT / "data/exemple/signaux.jsonl",
-                thresholds_path=REPO_ROOT / "config/seuils.json",
-                db_path=REPO_ROOT / "data/exemple/exemple.rl",
+                verdicts_path=REPO_ROOT / "data/example/verdicts.json",
+                signals_path=REPO_ROOT / "data/example/signals.jsonl",
+                thresholds_path=REPO_ROOT / "config/thresholds.json",
+                db_path=REPO_ROOT / "data/example/example.rl",
                 out_path=out_llm,
                 mode="llm",
                 llm_client=_MockLLMClient(),
@@ -128,12 +128,12 @@ class TestToolsAndAgent(unittest.TestCase):
             self.assertIn("Part 1 (Relate Path)", report)
             self.assertIn("dev-0001", report)
 
-            out_fb = Path(tmp) / "rapport_fb.md"
+            out_fb = Path(tmp) / "report_fb.md"
             report_fb = investigate.run_investigation(
-                verdicts_path=REPO_ROOT / "data/exemple/verdicts.json",
-                signals_path=REPO_ROOT / "data/exemple/signaux.jsonl",
-                thresholds_path=REPO_ROOT / "config/seuils.json",
-                db_path=REPO_ROOT / "data/exemple/exemple.rl",
+                verdicts_path=REPO_ROOT / "data/example/verdicts.json",
+                signals_path=REPO_ROOT / "data/example/signals.jsonl",
+                thresholds_path=REPO_ROOT / "config/thresholds.json",
+                db_path=REPO_ROOT / "data/example/example.rl",
                 out_path=out_fb,
                 mode="llm",
                 llm_client=_FailingLLMClient(),

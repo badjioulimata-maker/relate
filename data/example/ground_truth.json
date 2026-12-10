@@ -1,0 +1,14 @@
+[
+  {"account_id": "c0001", "cluster": "A", "label": "coordinated", "expected_score": 5},
+  {"account_id": "c0002", "cluster": "A", "label": "coordinated", "expected_score": 5},
+  {"account_id": "c0003", "cluster": "A", "label": "coordinated", "expected_score": 5},
+  {"account_id": "c0004", "cluster": "A", "label": "coordinated", "expected_score": 5},
+  {"account_id": "c0005", "cluster": null, "label": "decoy", "expected_score": 1},
+  {"account_id": "c0006", "cluster": null, "label": "decoy", "expected_score": 1},
+  {"account_id": "c0007", "cluster": null, "label": "decoy", "expected_score": 1},
+  {"account_id": "c0008", "cluster": null, "label": "organic", "expected_score": 0},
+  {"account_id": "c0009", "cluster": null, "label": "organic", "expected_score": 0},
+  {"account_id": "c0010", "cluster": null, "label": "organic", "expected_score": 0},
+  {"account_id": "c0011", "cluster": null, "label": "organic", "expected_score": 0},
+  {"account_id": "c0012", "cluster": null, "label": "organic", "expected_score": 0}
+]
