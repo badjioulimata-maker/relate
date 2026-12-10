@@ -13,7 +13,7 @@
 | Parameter | Threshold |
 | --- | ---: |
 | `score_alerte` | 3 |
-| `co_amplification` | 20 |
+| `co_amplification` | 3 |
 | `synchronisation_fenetres_24h` | 3 |
 | `appareil_partage` | 3 |
 | `rafale_creation` | 10 |
@@ -34,14 +34,14 @@
 
 *Relate tools invoked by agent:* `inspect_cluster_propagation, inspect_follow_structure, inspect_shared_devices, inspect_creation_timeline`
 
-Cluster `A` consists of four accounts (`c0001`, `c0002`, `c0003`, and `c0004`) that form a closed clique structure with 12 internal `FOLLOWS` edges and 0 external edges. All four accounts share a single device (`dev-0001`) and were created within a 45-minute span from 2026-12-06T02:00:00 to 2026-12-06T02:45:00. Regarding propagation, accounts `c0001` and `c0002` authored posts (such as `p0001` containing link `https://example.com/campagne-x` and hashtag `#urgence`), which were amplified across the cluster. While `co_amplification`, `rafale_creation`, and `synchronisation_fenetres_24h` did not exceed global thresholds, `appareil_partage` and `communaute_fermee` exceeded their respective thresholds.
+Cluster `A` consists of four accounts (`c0001`, `c0002`, `c0003`, and `c0004`) that form a closed clique (`communaute_fermee`) with 100% internal density and zero external edges. All four accounts share the exact same device (`dev-0001`), satisfying `appareil_partage`. They were created in close succession between 2026-12-06T02:00:00 and 2026-12-06T02:45:00, though `rafale_creation` does not exceed the global threshold. In terms of propagation, accounts `c0001` and `c0002` authored posts (such as `p0001` containing link `https://example.com/campaign-x`), while all four accounts co-amplified these posts within a 95-second window. The cluster demonstrates coordinated inauthentic behavior combining shared infrastructure, reciprocal following, and synchronized amplification.
 
 #### Structured Proofs (3-Part Format)
 
 - **Signal**: `co_amplification` *(source: relate)*
-  - **Part 1 (Relate Path)**: `(:Account {id: "c0001"})-[:POSTED]->(:Post {id: "p0001"})<-[:SHARED {ts: "2026-12-08T10:01:25"}]-(:Account {id: "c0002"}) ; (:Post {id: "p0001"})-[:CONTAINS]->(:Link {url: "https://example.com/campagne-x"})`
-  - **Part 2 (Metrics & Facts)**: 2 post(s) amplified by the cluster; on `p0001` (link `https://example.com/campagne-x`, hashtag `#urgence`), 4 cluster accounts shared within 95 s (median inter-share delta: 30.0 s). Examples: `c0001` (2026-12-08T10:01:00), `c0004` (2026-12-08T10:02:35).
-  - **Part 3 (Justification)**: Relate measurement compared against `co_amplification`=20 and `synchronisation_fenetres_24h`=3 (config/seuils.json); converges with appareil_partage, communaute_fermee, rafale_creation, synchronisation_fenetres_24h (score >= score_alerte=3).
+  - **Part 1 (Relate Path)**: `(:Account {id: "c0001"})-[:POSTED]->(:Post {id: "p0001"})<-[:SHARED {ts: "2026-12-08T10:01:25"}]-(:Account {id: "c0002"}) ; (:Post {id: "p0001"})-[:CONTAINS]->(:Link {url: "https://example.com/campaign-x"})`
+  - **Part 2 (Metrics & Facts)**: 2 post(s) amplified by the cluster; on `p0001` (link `https://example.com/campaign-x`, hashtag `#urgent`), 4 cluster accounts shared within 95 s (median inter-share delta: 30.0 s). Examples: `c0001` (2026-12-08T10:01:00), `c0004` (2026-12-08T10:02:35).
+  - **Part 3 (Justification)**: Relate measurement compared against `co_amplification`=3 and `synchronisation_fenetres_24h`=3 (config/seuils.json); converges with appareil_partage, communaute_fermee, rafale_creation, synchronisation_fenetres_24h (score >= score_alerte=3).
 - **Signal**: `communaute_fermee` *(source: relate)*
   - **Part 1 (Relate Path)**: `(:Account {id: "c0001"})-[:FOLLOWS]->(:Account {id: "c0002"})`
   - **Part 2 (Metrics & Facts)**: 12 internal `FOLLOWS` edges / 12 outgoing (internal ratio: 100.00%, internal density: 100.00%, external edges: 0). Examples: `c0001` -> `c0002`, `c0001` -> `c0003`.
@@ -57,7 +57,7 @@ Cluster `A` consists of four accounts (`c0001`, `c0002`, `c0003`, and `c0004`) t
 
 #### Per-Account Evidence Details
 
-- `c0001` (@coord_alpha) — score `5` : `co_amplification=6` (url=https://example.com/campagne-x); `synchronisation_fenetres_24h=2`; `appareil_partage=4` (device=dev-0001); `rafale_creation=4` (created_at=2026-12-06T02:00:00, span=2700s); `communaute_fermee=1.0` (follows=3/3)
-- `c0002` (@coord_beta) — score `5` : `co_amplification=6` (url=https://example.com/campagne-x); `synchronisation_fenetres_24h=2`; `appareil_partage=4` (device=dev-0001); `rafale_creation=4` (created_at=2026-12-06T02:12:00, span=2700s); `communaute_fermee=1.0` (follows=3/3)
-- `c0003` (@coord_gamma) — score `5` : `co_amplification=6` (url=https://example.com/campagne-x); `synchronisation_fenetres_24h=2`; `appareil_partage=4` (device=dev-0001); `rafale_creation=4` (created_at=2026-12-06T02:27:00, span=2700s); `communaute_fermee=1.0` (follows=3/3)
-- `c0004` (@coord_delta) — score `5` : `co_amplification=6` (url=https://example.com/campagne-x); `synchronisation_fenetres_24h=2`; `appareil_partage=4` (device=dev-0001); `rafale_creation=4` (created_at=2026-12-06T02:45:00, span=2700s); `communaute_fermee=1.0` (follows=3/3)
+- `c0001` (@coord_alpha) — score `5` : `co_amplification=6` (url=https://example.com/campaign-x); `synchronisation_fenetres_24h=2`; `appareil_partage=4` (device=dev-0001); `rafale_creation=4` (created_at=2026-12-06T02:00:00, span=2700s); `communaute_fermee=1.0` (follows=3/3)
+- `c0002` (@coord_beta) — score `5` : `co_amplification=6` (url=https://example.com/campaign-x); `synchronisation_fenetres_24h=2`; `appareil_partage=4` (device=dev-0001); `rafale_creation=4` (created_at=2026-12-06T02:12:00, span=2700s); `communaute_fermee=1.0` (follows=3/3)
+- `c0003` (@coord_gamma) — score `5` : `co_amplification=6` (url=https://example.com/campaign-x); `synchronisation_fenetres_24h=2`; `appareil_partage=4` (device=dev-0001); `rafale_creation=4` (created_at=2026-12-06T02:27:00, span=2700s); `communaute_fermee=1.0` (follows=3/3)
+- `c0004` (@coord_delta) — score `5` : `co_amplification=6` (url=https://example.com/campaign-x); `synchronisation_fenetres_24h=2`; `appareil_partage=4` (device=dev-0001); `rafale_creation=4` (created_at=2026-12-06T02:45:00, span=2700s); `communaute_fermee=1.0` (follows=3/3)
