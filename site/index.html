@@ -393,7 +393,7 @@ canvas#g.grabbing{cursor:grabbing}
   <h2 id="nar-title">733 anonymous profiles in suspension.</h2>
   <p id="nar-text"></p>
   <div class="big-stat" id="big-stat" hidden>
-    <span class="num" id="stat-num">63 / 73</span>
+    <span class="num" id="stat-num">68 / 73</span>
     <span class="cap" id="stat-cap">coordinated accounts<br>0 false positives</span>
   </div>
   <div class="explore-bar" id="explore-bar" hidden>
@@ -1298,8 +1298,8 @@ var SCENES=[
   },
   {
     id:'explore',kicker:'FREE EXPLORATION',eyebrow:'ACT VII · 3D SANDBOX',title:'Explore the profiles yourself.',
-    text:'Navigate freely among the 733 floating accounts, search for an id or click any avatar to open its social card. The 5-signal engine flags <b>63 of the 73 coordinated accounts</b>, with 0 false positives among the 60 decoys — precision 100%, recall 86.3%.',
-    stat:['63 / 73','coordinated accounts flagged<br>precision 100% · 0 decoys flagged'],file:'free_exploration.cypher',
+    text:'Navigate freely among the 733 floating accounts, search for an id or click any avatar to open its social card. The 5-signal engine flags <b>68 of the 73 coordinated accounts</b>, with 0 false positives among the 60 decoys — precision 100%, recall 93.2%.',
+    stat:['68 / 73','coordinated accounts flagged<br>precision 100% · 0 decoys flagged'],file:'free_exploration.cypher',
     code:function(){return"// Free exploration · Relate / Neo4j\nMATCH (a:Account)-[r]-(v) RETURN a, r, v"},
     notes:'Search for an account (@c0620, @account_0042), switch lens below or click a floating avatar to compute its neighbourhood and its path.',
     enter:function(){

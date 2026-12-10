@@ -46,21 +46,21 @@ agent (`report.md`) and deterministic benchmark.
 Verified on the frozen bridge corpus (733 accounts, clean-clone tested):
 
 - **Ingestion (`data/fake-movement.rl`)**: 733 accounts, 1,569 posts, 3,348 `SHARED`, 11,045 `FOLLOWS`, 769 devices, 838 `USES_DEVICE`, 331 links, 54 hashtags.
-- **5-Signal Engine (`queries/01..05b`, `generate_signals.py`)**: calibrated thresholds in `config/thresholds.json` (`alert_score = 2`, `closed_community = 0.5`, `co_amplification = 3`, `sync_windows_24h = 3`, `shared_device = 3`, `creation_burst = 10`).
+- **5-Signal Engine (`queries/01..05b`, `generate_signals.py`)**: calibrated thresholds in `config/thresholds.json` (`alert_score = 2`, `closed_community = 0.3`, `co_amplification = 3`, `sync_windows_24h = 3`, `shared_device = 3`, `creation_burst = 10`).
 - **Benchmark on the bridge store** (Relate multi-signal `score >= 2` vs naive `co_amplification` only):
 
 | Metric | Naive (`co_amplification` only) | Relate Multi-Signal (`score >= 2`) |
 | --- | ---: | ---: |
 | **Innocent Decoys Falsely Flagged (Decoy FPR)** | **25/60 (41.7%)** | **0/60 (0.0%)** |
 | Precision | 73.1% | **100.0%** |
-| Recall | 93.2% | 86.3% |
-| F1 | 81.9% | **92.6%** |
-| True Positives (TP) / False Positives (FP) / False Negatives (FN) | 68 / 25 / 5 | 63 / 0 / 10 |
+| Recall | 93.2% | **93.2%** |
+| F1 | 81.9% | **96.5%** |
+| True Positives (TP) / False Positives (FP) / False Negatives (FN) | 68 / 25 / 5 | 68 / 0 / 5 |
 
 - **Tests**: 13/13 pass (`unittest` and `pytest`, verified from a fresh clean clone).
 - **Showcase site (`site/`)**: static 8-scene 3D montage in English (`site/index.html`, Three.js + D3) covering the 733-account corpus and 5-signal benchmark (`python3 -m http.server 8080 --directory site`).
 
-Still pending: committing regenerated `data/verdicts.json` and `data/signals.jsonl` on the bridge store (currently pre-bridge on `main`), demo video, and Devpost submission.
+Still pending: demo video and Devpost submission.
 
 ## Data model
 

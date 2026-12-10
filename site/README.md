@@ -5,8 +5,8 @@ the boring tabular slide to free exploration of the floating accounts.
 The 3D cloud is a deterministic schematic (seeded generation from the
 frozen-corpus volumes: 600 organic, 73 coordinated in clusters A + B,
 60 decoys, 4 campaign links); the headline numbers in the text are the
-real corpus volumes and the real 5-signal benchmark (63/73 flagged,
-precision 100%, recall 86.3%, 0/60 decoys).
+real corpus volumes and the real 5-signal benchmark (68/73 flagged,
+precision 100%, recall 93.2%, 0/60 decoys).
 
 ## Files
 
@@ -30,8 +30,4 @@ python site/build_graph.py --db data/fake-movement.rl \
     --out site/graph.json --dataset "full corpus (733 accounts)"
 ```
 
-Note: `data/verdicts.json` and `data/signals.jsonl` must be regenerated
-with `generate_signals.py` on the current store first; the versions on
-`main` predate the bridge corpus (clusters A + B linked) and are stale.
-When they are regenerated, update the benchmark numbers in `index.html`
-to match the new run.
+Note: `data/verdicts.json` and `data/signals.jsonl` on `main` are the regenerated detection output on the bridge corpus, calibrated at `closed_community = 0.3`, `alert_score = 2`.
