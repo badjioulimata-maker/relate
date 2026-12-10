@@ -2234,5 +2234,57 @@
   {
     "post_id": "p01524",
     "url": "https://verite-direct.example.net/enquete-interdite-04"
+  },
+  {
+    "post_id": "p01525",
+    "url": "https://regard-citoyen.example.org/note-analyse-01"
+  },
+  {
+    "post_id": "p01526",
+    "url": "https://regard-citoyen.example.org/note-analyse-02"
+  },
+  {
+    "post_id": "p01527",
+    "url": "https://regard-citoyen.example.org/note-analyse-01"
+  },
+  {
+    "post_id": "p01528",
+    "url": "https://regard-citoyen.example.org/note-analyse-02"
+  },
+  {
+    "post_id": "p01529",
+    "url": "https://regard-citoyen.example.org/note-analyse-01"
+  },
+  {
+    "post_id": "p01530",
+    "url": "https://regard-citoyen.example.org/note-analyse-02"
+  },
+  {
+    "post_id": "p01531",
+    "url": "https://regard-citoyen.example.org/note-analyse-01"
+  },
+  {
+    "post_id": "p01532",
+    "url": "https://regard-citoyen.example.org/note-analyse-02"
+  },
+  {
+    "post_id": "p01533",
+    "url": "https://regard-citoyen.example.org/note-analyse-01"
+  },
+  {
+    "post_id": "p01534",
+    "url": "https://regard-citoyen.example.org/note-analyse-02"
+  },
+  {
+    "post_id": "p01535",
+    "url": "https://chrono-sport.example.org/finale-direct"
+  },
+  {
+    "post_id": "p01536",
+    "url": "https://chrono-sport.example.org/finale-direct"
+  },
+  {
+    "post_id": "p01537",
+    "url": "https://chrono-sport.example.org/finale-direct"
   }
 ]

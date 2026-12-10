@@ -3868,5 +3868,533 @@
     "cluster": "A",
     "label": "coordonne",
     "score_attendu": 5
+  },
+  {
+    "account_id": "c0646",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0647",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0648",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0649",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0650",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0651",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0652",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0653",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0654",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0655",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0656",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0657",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0658",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0659",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0660",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0661",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0662",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0663",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0664",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0665",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0666",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0667",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0668",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0669",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0670",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0671",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0672",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0673",
+    "cluster": "B",
+    "label": "coordonne",
+    "score_attendu": 2
+  },
+  {
+    "account_id": "c0674",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0675",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0676",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0677",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0678",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0679",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0680",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0681",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0682",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0683",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0684",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0685",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0686",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0687",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0688",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0689",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0690",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0691",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0692",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0693",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0694",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0695",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0696",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0697",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0698",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0699",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0700",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0701",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0702",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0703",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0704",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0705",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0706",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0707",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0708",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0709",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0710",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0711",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0712",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0713",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0714",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0715",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0716",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0717",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0718",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0719",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0720",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0721",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0722",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0723",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0724",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0725",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0726",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0727",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0728",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0729",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0730",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0731",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0732",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
+  },
+  {
+    "account_id": "c0733",
+    "cluster": null,
+    "label": "leurre",
+    "score_attendu": 1
   }
 ]

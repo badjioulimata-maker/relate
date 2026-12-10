@@ -15,7 +15,8 @@ config/seuils.json, queries/01_co_amplification.cypher et agent/CONTRAT_ENTREES.
 
 Jalons :
   - v1   (8 déc.) : 600 comptes organiques + 45 comptes Cluster A (bruyant, 5/5 signaux)
-  - full (9 déc.) : ajout des 28 comptes Cluster B (discret) + leurres (fans, événement, vague)
+  - full (9 déc.) : ajout des 28 comptes Cluster B (discret, 2/5 signaux)
+                   + 60 leurres (25 fans, 20 événement, 15 vague de création, 1/5 chacun)
 """
 
 from __future__ import annotations
@@ -39,6 +40,10 @@ ACTIVITY_END = datetime(2026, 12, 8, 23, 59, 59)
 
 NUM_ORGANIC = 600
 NUM_CLUSTER_A = 45
+NUM_CLUSTER_B = 28
+NUM_DECOY_FANS = 25
+NUM_DECOY_EVENT = 20
+NUM_DECOY_WAVE = 15
 
 TOPICS: Dict[str, Dict[str, List[str]]] = {
     "tech": {
@@ -450,6 +455,206 @@ def generate_cluster_a(
     return cluster_ids
 
 
+def generate_cluster_b(
+    corpus: Corpus,
+    rng: random.Random,
+    organic_ids: List[str],
+    size: int = NUM_CLUSTER_B,
+) -> List[str]:
+    """
+    Génère le Cluster B (28 comptes, discret) : coordonné mais sous le seuil
+    d'alerte (score_attendu = 2/5, seuil d'alerte = 3).
+    Seuls 2 signaux sont franchis, et de justesse :
+    1. communaute_fermee (~0.83, seuil 0.80) : densité interne 0.55 + 3 follows externes
+    2. co_amplification (22 co-sharers/lien, seuil 20) : 23 partageurs sur 28 par post
+    Les 3 autres restent propres :
+    - rafale_creation : créations étalées 24 nov. - 5 déc. (max ~4/24h, seuil 10)
+    - appareil_partage : 14 appareils, 2 comptes par appareil (seuil 3)
+    - synchronisation : partages étalés de 20 min à 4 h, pas de vague serrée
+    Question de calibration du 10 déc. (avec mamann) : B est à 2/5, sous l'alerte
+    de 3. Faut-il abaisser l'alerte à 2 (B détecté, leurres à 1 épargnés) ou
+    garder 3 et accepter de rater B ? Les leurres sont calibrés à 1/5 chacun
+    pour que ce choix se tranche sur des chiffres, pas à l'intuition.
+    """
+    creation_start = datetime(2026, 11, 24, 0, 0, 0)
+    creation_end = datetime(2026, 12, 5, 23, 59, 59)
+
+    shared_devices = [corpus.new_device_id() for _ in range(14)]
+    prefixes = ["signal_faible", "bruit_blanc", "onde_douce", "murmure_net"]
+
+    cluster_ids: List[str] = []
+    for i in range(size):
+        created_at = random_dt(rng, creation_start, creation_end)
+        handle = f"@{prefixes[i % len(prefixes)]}_{i + 1:02d}"
+        acc_id = corpus.add_account(
+            handle=handle,
+            created_at=created_at,
+            label="coordonne",
+            cluster="B",
+            score_attendu=2,
+        )
+        cluster_ids.append(acc_id)
+        corpus.assign_device(acc_id, shared_devices[i % len(shared_devices)])
+
+    # Communauté presque fermée : densité interne 0.55 + 3 follows externes
+    for src in cluster_ids:
+        for dst in cluster_ids:
+            if src != dst and rng.random() < 0.55:
+                corpus.add_follow(src, dst)
+        for ext in rng.sample(organic_ids, 3):
+            corpus.add_follow(src, ext)
+
+    # 10 posts de campagne discrets (6-8 déc.), 2 liens cibles, hashtags propres
+    b_hashtags = ["dossiervert", "enquetelocale"]
+    b_links = [
+        "https://regard-citoyen.example.org/note-analyse-01",
+        "https://regard-citoyen.example.org/note-analyse-02",
+    ]
+    b_texts = [
+        "Une analyse posée sur un dossier local qui mérite qu'on s'y attarde.",
+        "Quelques éléments de contexte avant de se faire une opinion.",
+        "On a creusé ce sujet, les sources sont citées dans l'article.",
+    ]
+    pilots = cluster_ids[:2]
+    campaign_start = datetime(2026, 12, 6, 9, 0, 0)
+    campaign_posts: List[str] = []
+    for k in range(10):
+        author_id = pilots[k % len(pilots)]
+        post_ts = campaign_start + timedelta(hours=k * 7, minutes=rng.randint(0, 50))
+        if post_ts > ACTIVITY_END - timedelta(minutes=5):
+            post_ts = ACTIVITY_END - timedelta(minutes=10 + k)
+        text = b_texts[k % len(b_texts)]
+        post_id = corpus.add_post(
+            author_id, post_ts, text,
+            hashtags=rng.sample(b_hashtags, 2), links=[b_links[k % len(b_links)]],
+        )
+        campaign_posts.append(post_id)
+
+    # Co-amplification juste au-dessus du seuil + délais étalés (20 min à 4 h).
+    # Les partageurs sont tirés dans un vivier fixe de 23 comptes : l'union par
+    # lien (ce que mesure le validateur) reste à 22 co-sharers, juste au-dessus
+    # du seuil de 20, au lieu de saturer à 27 si on tirait dans tout le cluster.
+    campaign_pool = rng.sample(cluster_ids, 23)
+    for post_id in campaign_posts:
+        post_ts = corpus.posts[post_id][1]
+        n_sharers = rng.randint(21, 23)
+        for sharer in rng.sample(campaign_pool, n_sharers):
+            if sharer == corpus.posts[post_id][0]:
+                continue
+            delay_s = rng.randint(20 * 60, 4 * 3600)
+            share_ts = post_ts + timedelta(seconds=delay_s)
+            if share_ts <= ACTIVITY_END:
+                corpus.add_share(sharer, post_id, share_ts)
+
+    return cluster_ids
+
+
+def generate_decoys(
+    corpus: Corpus,
+    rng: random.Random,
+    organic_ids: List[str],
+) -> Dict[str, List[str]]:
+    """
+    Génère les 3 leurres (label 'leurre', cluster None, score_attendu = 1) :
+    chacun ne déclenche qu'UN seul signal, pour piéger la détection naïve
+    à un signal sans jamais atteindre l'alerte multi-signaux (3).
+    - fans : 25 comptes qui partagent massivement 1 post organique viral
+      -> co_amplification seule (24 co-sharers, seuil 20). Le reste est propre :
+      créations étalées, 1 appareil chacun, follows vers des influenceurs.
+    - événement : 20 comptes qui partagent 3 posts d'un même événement en
+      2-6 minutes -> synchronisation seule (3 vagues/24h, seuil 3).
+      Co-amplification contenue : 19 co-sharers max, juste sous le seuil 20.
+    - vague : 15 comptes créés le même jour (7 déc., 15 en 24h, seuil 10)
+      -> rafale_creation seule. Comportement par ailleurs organique.
+    """
+    decoys: Dict[str, List[str]] = {"fans": [], "evenement": [], "vague": []}
+
+    # --- Leurres fans : co-amplification seule ---
+    organic_set = set(organic_ids)
+    linked_posts = {pid for pid, _url in corpus.links}
+    viral_posts = [
+        pid for pid, (author, _ts, _text) in corpus.posts.items()
+        if author in organic_set and pid in linked_posts
+    ]
+    viral_post = rng.choice(viral_posts) if viral_posts else None
+    viral_ts = corpus.posts[viral_post][1] if viral_post else ACTIVITY_START
+    for i in range(NUM_DECOY_FANS):
+        acc_id = corpus.add_account(
+            handle=f"@fan_actu_{i + 1:02d}",
+            created_at=random_dt(rng, ORG_CREATION_START, ORG_CREATION_END),
+            label="leurre",
+            cluster=None,
+            score_attendu=1,
+        )
+        decoys["fans"].append(acc_id)
+        corpus.assign_device(acc_id, corpus.new_device_id())
+        for dst in rng.sample(organic_ids, rng.randint(4, 8)):
+            corpus.add_follow(acc_id, dst)
+        if viral_post:
+            delay_s = rng.randint(10 * 60, 3 * 3600)
+            share_ts = viral_ts + timedelta(seconds=delay_s)
+            if share_ts <= ACTIVITY_END:
+                corpus.add_share(acc_id, viral_post, share_ts)
+
+    # --- Leurres événement : synchronisation seule ---
+    event_ids: List[str] = []
+    for i in range(NUM_DECOY_EVENT):
+        acc_id = corpus.add_account(
+            handle=f"@supporter_finale_{i + 1:02d}",
+            created_at=random_dt(rng, ORG_CREATION_START, ORG_CREATION_END),
+            label="leurre",
+            cluster=None,
+            score_attendu=1,
+        )
+        event_ids.append(acc_id)
+        decoys["evenement"].append(acc_id)
+        corpus.assign_device(acc_id, corpus.new_device_id())
+        for dst in rng.sample(organic_ids, rng.randint(6, 10)):
+            corpus.add_follow(acc_id, dst)
+    event_link = "https://chrono-sport.example.org/finale-direct"
+    event_start = datetime(2026, 12, 7, 18, 0, 0)
+    for k in range(3):
+        author_id = event_ids[k]
+        post_ts = event_start + timedelta(hours=k * 2)
+        post_id = corpus.add_post(
+            author_id, post_ts,
+            "La finale ce soir, tout le monde devant le match !",
+            hashtags=["finale", "sport"], links=[event_link],
+        )
+        for sharer in event_ids:
+            if sharer == author_id:
+                continue
+            delay_s = rng.randint(120, 360)
+            corpus.add_share(sharer, post_id, post_ts + timedelta(seconds=delay_s))
+
+    # --- Leurres vague de création : rafale seule ---
+    wave_start = datetime(2026, 12, 7, 9, 0, 0)
+    wave_end = wave_start + timedelta(hours=6)
+    for i in range(NUM_DECOY_WAVE):
+        acc_id = corpus.add_account(
+            handle=f"@nouveau_dec_{i + 1:02d}",
+            created_at=random_dt(rng, wave_start, wave_end),
+            label="leurre",
+            cluster=None,
+            score_attendu=1,
+        )
+        decoys["vague"].append(acc_id)
+        corpus.assign_device(acc_id, corpus.new_device_id())
+        for dst in rng.sample(organic_ids, rng.randint(8, 15)):
+            corpus.add_follow(acc_id, dst)
+        # 1-3 posts organiques + partages étalés, comme un compte normal
+        start_ts = max(ACTIVITY_START, corpus.accounts[acc_id][1] + timedelta(hours=1))
+        for _ in range(rng.randint(1, 3)):
+            ts = random_dt(rng, start_ts, ACTIVITY_END - timedelta(hours=2))
+            cfg = TOPICS["sport"]
+            corpus.add_post(
+                acc_id, ts, rng.choice(cfg["templates"]),
+                hashtags=rng.sample(cfg["hashtags"], 1),
+            )
+
+    return decoys
+
+
 def write_json(path: Path, data: List[Dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as f:
@@ -532,10 +737,8 @@ def main() -> None:
     generate_cluster_a(corpus, rng, organic_ids=organic_ids, size=NUM_CLUSTER_A)
 
     if args.stage == "full":
-        raise NotImplementedError(
-            "Le jalon 'full' (Cluster B discret + 3 leurres) est prévu pour le 9 déc. "
-            "Utilisez --stage v1 pour le corpus de ce soir."
-        )
+        generate_cluster_b(corpus, rng, organic_ids=organic_ids, size=NUM_CLUSTER_B)
+        generate_decoys(corpus, rng, organic_ids=organic_ids)
 
     counts = export_corpus(corpus, args.out)
     print(f"Corpus '{args.stage}' généré dans {args.out.resolve()} (seed={args.seed})")
