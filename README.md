@@ -31,10 +31,26 @@ python ingest.py --corpus data/corpus --out data/faux-mouvement.rl --verify
 ```
 
 `ingest.py` reads the corpus JSON (`data/corpus/`, one file per entity
-type, fixed seed `20261212`) and builds the store. The full corpus
-(673 accounts: 600 organic + 45 cluster A + 28 cluster B) is frozen
-on the evening of 9 Dec; the current mini-corpus (5 accounts) is only
-there to test ingestion.
+type, fixed seed `20261212`) and builds the store. The current corpus
+is v1: 645 accounts (600 organic + 45 coordinated cluster A),
+ingested into `data/faux-mouvement.rl`. The frozen corpus will add a
+discreet cluster B (28 accounts) and decoys (~673 accounts total);
+it was expected on the evening of 9 Dec and is still pending.
+
+## Current status (10 Dec 2026)
+
+Verified on the v1 corpus (645 accounts):
+
+- **Ingestion**: 645 accounts, 1,524 posts, 2,934 shares, 10,030 follows.
+- **Signal 1 — co-amplification (threshold 20)**: flags all 45 planted
+  accounts, 0 false positives — precision and recall 100%.
+- **Tests**: 13/13 pass.
+- **Showcase site** (`site/`): graph rebuilt on the v1 corpus, raw
+  terminal style; draft investigation report in `report.md`.
+
+Still pending: the frozen corpus (discreet cluster B + decoys),
+signals 2–5 and calibration, the full multi-signal benchmark, the
+demo video.
 
 ## Data model
 
