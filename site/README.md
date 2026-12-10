@@ -1,36 +1,25 @@
 # Showcase site (static)
 
-One page that shows the agent's result: the graph with the coordinated
-cluster highlighted, the evidence for each account, and the benchmark
-(multi-signal vs naive single-signal detection).
+One page: a cinematic 3D montage of the investigation. Eight scenes, from
+the boring tabular slide to free exploration of the floating accounts.
+The 3D cloud is a deterministic schematic (seeded generation from the
+frozen-corpus volumes: 600 organic, 73 coordinated in clusters A + B,
+60 decoys, 4 campaign links); the headline numbers in the text are the
+real corpus volumes and the real 5-signal benchmark (63/73 flagged,
+precision 100%, recall 86.3%, 0/60 decoys).
 
 ## Files
 
-- `index.html` — the page. Vanilla JS, no dependencies, no server needed
-  beyond serving the folder (fetch needs http: `python3 -m http.server`).
-- `graph.json` — the data the page displays, generated from the Relate
-  store + the detection output. Never edited by hand.
+- `index.html` — the page. D3 + Three.js + Google Fonts from CDN, so it
+  needs internet; no server needed beyond serving the folder.
+- `graph.json` — data for the previous version of the site, generated
+  from the Relate store + the detection output. Not read by the current
+  `index.html`. Kept for the data pipeline; rebuild it after the
+  detection output is regenerated (see below).
 - `build_graph.py` — regenerates `graph.json` from a store.
+- `build_graph_v1.py` — older builder (signal 1 only, v1 corpus).
 
 ## Rebuild the data
-
-### v1 corpus (current, signal 1 only)
-
-```sh
-python site/build_graph_v1.py
-```
-
-This rebuilds `graph.json` from the v1 store + ground truth, running
-query 01 live against the store. It shows 645 accounts with the 45
-cluster-A accounts flagged on signal 1 alone (score 1/5) — no decoys
-exist in v1. Rebuild after the freeze this evening (discreet cluster +
-decoys) and again once full detection lands.
-
-### Example dataset
-
-```sh
-python site/build_graph.py
-```
 
 Full corpus (after `ingest.py` has run and the detection output exists):
 
@@ -38,9 +27,11 @@ Full corpus (after `ingest.py` has run and the detection output exists):
 python site/build_graph.py --db data/fake-movement.rl \
     --verdicts data/verdicts.json --signals data/signals.jsonl \
     --ground-truth data/corpus/ground_truth.json \
-    --out site/graph.json --dataset "full corpus (673 accounts)"
+    --out site/graph.json --dataset "full corpus (733 accounts)"
 ```
 
-Note: the benchmark numbers in `graph.json` are the example benchmark
-(`agent/benchmark.py` on `data/example/`). Re-run the benchmark on the
-full corpus and replace them when rebuilding for the full dataset.
+Note: `data/verdicts.json` and `data/signals.jsonl` must be regenerated
+with `generate_signals.py` on the current store first; the versions on
+`main` predate the bridge corpus (clusters A + B linked) and are stale.
+When they are regenerated, update the benchmark numbers in `index.html`
+to match the new run.

@@ -21,10 +21,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 class TestAdapter(unittest.TestCase):
     def test_load_real_thresholds_and_corpus_truth(self) -> None:
         thresholds = load_thresholds(REPO_ROOT / "config/thresholds.json")
-        self.assertEqual(thresholds.alert_score, 3)
+        self.assertEqual(thresholds.alert_score, 2)
         self.assertEqual(thresholds.shared_device, 3)
         self.assertEqual(thresholds.co_amplification, 3)
-        self.assertAlmostEqual(thresholds.closed_community, 0.8)
+        self.assertAlmostEqual(thresholds.closed_community, 0.5)
 
         warnings_list: list[str] = []
         truth = load_ground_truth(
@@ -51,7 +51,7 @@ class TestAdapter(unittest.TestCase):
             payload = {
                 "verdicts": [
                     {"account": "c0001", "score": 3, "signals": ["shared_device"]},
-                    {"account": "c0002", "score": 2, "signals": ["co_amplification"]},
+                    {"account": "c0002", "score": 1, "signals": ["co_amplification"]},
                 ]
             }
             p.write_text(json.dumps(payload), encoding="utf-8")
