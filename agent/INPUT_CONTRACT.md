@@ -12,10 +12,10 @@ Read directly at runtime (never hardcoded in `agent/`). Expected keys:
 {
   "shared_device": 3,
   "co_amplification": 3,
-  "closed_community": 0.8,
+  "closed_community": 0.3,
   "creation_burst": 10,
   "sync_windows_24h": 3,
-  "alert_score": 3
+  "alert_score": 2
 }
 ```
 

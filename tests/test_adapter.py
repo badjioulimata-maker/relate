@@ -24,7 +24,7 @@ class TestAdapter(unittest.TestCase):
         self.assertEqual(thresholds.alert_score, 2)
         self.assertEqual(thresholds.shared_device, 3)
         self.assertEqual(thresholds.co_amplification, 3)
-        self.assertAlmostEqual(thresholds.closed_community, 0.5)
+        self.assertAlmostEqual(thresholds.closed_community, 0.3)
 
         warnings_list: list[str] = []
         truth = load_ground_truth(
