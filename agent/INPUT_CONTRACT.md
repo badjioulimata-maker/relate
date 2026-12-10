@@ -11,7 +11,7 @@ Read directly at runtime (never hardcoded in `agent/`). Expected keys:
 ```json
 {
   "shared_device": 3,
-  "co_amplification": 20,
+  "co_amplification": 3,
   "closed_community": 0.8,
   "creation_burst": 10,
   "sync_windows_24h": 3,
@@ -64,5 +64,5 @@ Matches `data/corpus/ground_truth.json`:
 ]
 ```
 
-- **Supported `label` values**: `"coordinated"`, `"organic"`, and optionally `"decoy"` (or `"decoy"`).
+- **Supported `label` values**: `"coordinated"`, `"organic"`, and optionally `"decoy"`.
 - If `"decoy"` entries are present, `agent/benchmark.py` highlights the **decoy false positive rate**; otherwise it falls back explicitly to the global false positive rate (FPR).

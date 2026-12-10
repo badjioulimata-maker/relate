@@ -90,7 +90,7 @@ The agent ([agent/investigate.py](agent/investigate.py)) reads `verdicts.json`, 
 
 Every proof rendered in `report.md` follows a **3-part format** (pointable Relate graph path, quantified metrics + exact examples, normative justification against `config/thresholds.json`).
 
-- **Deterministic mode (default offline, zero API key)**: runs all 4 Relate tools and generates a 100% reprodutarget report.
+- **Deterministic mode (default offline, zero API key)**: runs all 4 Relate tools and generates a 100% reproducible report.
 - **LLM Agent mode (optional, zero extra pip dependencies)**: bounded OpenAI-compatible tool-calling loop (max 6 tool calls per cluster, `agent/llm_client.py`) with automatic fallback to deterministic mode on any API error:
   - **Local LFM (Ollama / `llama-server`)**: `LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=lfm3 python -m agent.investigate ... --mode llm`
   - **Gemini**: `GEMINI_API_KEY=... python -m agent.investigate ... --mode llm`
