@@ -117,9 +117,12 @@ def validate(corpus_dir: Path, thresholds_path: Path) -> int:
                 sharers_by_link[url].add(aid)
 
     # 5. Hashtags
+    post_hashtags: Dict[str, Set[str]] = defaultdict(set)
     for h in data["hashtags.json"]:
         if h["post_id"] not in posts:
             errors.append(f"Hashtag on unknown post: {h}")
+        else:
+            post_hashtags[h["post_id"]].add(h["name"])
 
     # 6. Devices
     dev_users: Dict[str, Set[str]] = defaultdict(set)
@@ -210,6 +213,25 @@ def validate(corpus_dir: Path, thresholds_path: Path) -> int:
             f"max co_sharers/link={max_co_sharers_link:2d} (threshold {thresholds['co_amplification']}) | "
             f"median delay={median_delay_s:6.0f}s"
         )
+
+    if "A" in groups and "B" in groups:
+        a_set, b_set = set(groups["A"]), set(groups["B"])
+        a_links = {u for pid, (author, _) in posts.items() if author in a_set for u in post_links.get(pid, set())}
+        b_links = {u for pid, (author, _) in posts.items() if author in b_set for u in post_links.get(pid, set())}
+        a_tags = {t for pid, (author, _) in posts.items() if author in a_set for t in post_hashtags.get(pid, set())}
+        b_tags = {t for pid, (author, _) in posts.items() if author in b_set for t in post_hashtags.get(pid, set())}
+        shared_ab_devs = [d for d, users in dev_users.items() if (users & a_set) and (users & b_set)]
+        ab_follows = [(s, t) for s, t in seen_follows if s in a_set and t in b_set]
+        ba_follows = [(s, t) for s, t in seen_follows if s in b_set and t in a_set]
+        decoy_set = {a for k, lst in groups.items() if k.startswith("decoy") for a in lst}
+        decoy_links = {u for pid, sharers in shares_by_post.items() for a, _ in sharers if a in decoy_set for u in post_links.get(pid, set())}
+        decoy_tags = {t for pid, (author, _) in posts.items() if author in decoy_set for t in post_hashtags.get(pid, set())}
+        print("\n=== Cluster A <-> Cluster B linkage ===")
+        print(f"- Shared links (A & B):    {len(a_links & b_links)}/{len(a_links)} of A's links ({sorted(a_links & b_links)})")
+        print(f"- Shared hashtags (A & B): {len(a_tags & b_tags)}/{len(a_tags)} of A's hashtags ({sorted(a_tags & b_tags)})")
+        print(f"- Shared devices (A & B):  {len(shared_ab_devs)}")
+        print(f"- Cross-follows (A -> B / B -> A): {len(ab_follows)} / {len(ba_follows)} (bridge accounts: {len({s for s, _ in ab_follows} | {t for _, t in ba_follows})} in A, {len({t for _, t in ab_follows} | {s for s, _ in ba_follows})} in B)")
+        print(f"- Decoy overlap with A/B links or hashtags: links={len(decoy_links & (a_links | b_links))}, hashtags={len(decoy_tags & (a_tags | b_tags))}")
 
     return 0
 

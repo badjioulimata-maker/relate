@@ -474,22 +474,18 @@ def generate_cluster_b(
     corpus: Corpus,
     rng: random.Random,
     organic_ids: List[str],
+    cluster_a_ids: List[str],
     size: int = NUM_CLUSTER_B,
 ) -> List[str]:
     """
-    Generates Cluster B (28 accounts, discreet): coordinated but below the
-    alert threshold (expected_score = 2/5, alert threshold = 3).
-    Only 2 signals are crossed:
-    1. closed_community (~0.83, threshold 0.80): internal density 0.55 + 3 external follows
-    2. co_amplification (22 co-sharers/link, threshold 3): 23 sharers out of 28 per post
-    The other 3 stay clean:
-    - creation_burst: creations spread 24 Nov - 5 Dec (max ~6/24h, threshold 10)
-    - shared_device: 14 devices, 2 accounts per device (threshold 3)
-    - synchronisation: shares spread from 20 min to 4 h, no tight wave
-    Calibration question for 10 Dec (with mamann): B is at 2/5, below the alert
-    of 3. Should the alert be lowered to 2 (B detected, decoys at 1 spared) or
-    kept at 3, accepting that B is missed? The decoys are calibrated at 1/5 each
-    so this choice is settled on numbers, not on intuition.
+    Generates Cluster B (28 accounts, discreet cell of the same fake movement as A):
+    coordinated with expected_score = 2/5 (co_amplification + closed_community).
+    Lightly linked to Cluster A:
+    - Same narrative: amplifies half of A's campaign links (2/4) and hashtags (2/4)
+      at a spaced-out pace (20 min to 4 h delays, 7 h between posts)
+    - Minimal direct link: 0 shared devices with A, only 3 bridge accounts in cross-follows
+    - Stays discreet: spread-out creations (24 Nov - 5 Dec, < 10/24h), 2 accounts/device (< 3),
+      no tight synchronisation, less closed community than A (~0.82 vs ~0.95).
     """
     creation_start = datetime(2026, 11, 24, 0, 0, 0)
     creation_end = datetime(2026, 12, 5, 23, 59, 59)
@@ -511,7 +507,7 @@ def generate_cluster_b(
         cluster_ids.append(acc_id)
         corpus.assign_device(acc_id, shared_devices[i % len(shared_devices)])
 
-    # Almost-closed community: internal density 0.55 + 3 external follows
+    # Less closed community than A: internal density 0.55 + 3 organic follows
     for src in cluster_ids:
         for dst in cluster_ids:
             if src != dst and rng.random() < 0.55:
@@ -519,15 +515,24 @@ def generate_cluster_b(
         for ext in rng.sample(organic_ids, 3):
             corpus.add_follow(src, ext)
 
-    # 10 discreet campaign posts (6-8 Dec), 2 target links, clean hashtags
-    b_hashtags = ["greenfile", "localinquiry"]
-    b_links = [
+    # Minimal direct link to Cluster A: 3 bridge accounts in cross-follows (0 shared devices)
+    for b_bridge, a_bridge in zip(cluster_ids[:3], cluster_a_ids[:3]):
+        corpus.add_follow(b_bridge, a_bridge)
+        corpus.add_follow(a_bridge, b_bridge)
+
+    # 10 discreet campaign posts (6-8 Dec):
+    # Shared movement narrative: half of A's campaign links (2/4) and hashtags (2/4),
+    # blended with B's own softer framing links/hashtags, at a spaced-out pace.
+    shared_a_links = CLUSTER_A_LINKS[:2]
+    shared_a_hashtags = CLUSTER_A_HASHTAGS[:2]
+    b_own_hashtags = ["greenfile", "localinquiry"]
+    b_own_links = [
         "https://citizen-view.example.org/analysis-note-01",
         "https://citizen-view.example.org/analysis-note-02",
     ]
     b_texts = [
         "A measured analysis of a local file that deserves a closer look.",
-        "Some context before forming an opinion.",
+        "Some context before forming an opinion on this dossier.",
         "We dug into this topic, the sources are cited in the article.",
     ]
     pilots = cluster_ids[:2]
@@ -539,10 +544,15 @@ def generate_cluster_b(
         if post_ts > ACTIVITY_END - timedelta(minutes=5):
             post_ts = ACTIVITY_END - timedelta(minutes=10 + k)
         text = b_texts[k % len(b_texts)]
-        post_id = corpus.add_post(
-            author_id, post_ts, text,
-            hashtags=rng.sample(b_hashtags, 2), links=[b_links[k % len(b_links)]],
-        )
+        if k % 5 < 3:
+            # 6/10 posts amplify half of Cluster A's campaign links & hashtags
+            tags = [shared_a_hashtags[k % len(shared_a_hashtags)], b_own_hashtags[k % len(b_own_hashtags)]]
+            links = [shared_a_links[k % len(shared_a_links)]]
+        else:
+            # 4/10 posts use B's own discreet framing links & hashtags
+            tags = list(b_own_hashtags)
+            links = [b_own_links[k % len(b_own_links)]]
+        post_id = corpus.add_post(author_id, post_ts, text, hashtags=tags, links=links)
         campaign_posts.append(post_id)
 
     # Co-amplification above threshold + spread-out delays (20 min to 4 h).
@@ -748,10 +758,10 @@ def main() -> None:
 
     by_topic = generate_organic_population(corpus, rng, count=NUM_ORGANIC)
     organic_ids = [aid for members in by_topic.values() for aid in members]
-    generate_cluster_a(corpus, rng, organic_ids=organic_ids, size=NUM_CLUSTER_A)
+    cluster_a_ids = generate_cluster_a(corpus, rng, organic_ids=organic_ids, size=NUM_CLUSTER_A)
 
     if args.stage == "full":
-        generate_cluster_b(corpus, rng, organic_ids=organic_ids, size=NUM_CLUSTER_B)
+        generate_cluster_b(corpus, rng, organic_ids=organic_ids, cluster_a_ids=cluster_a_ids, size=NUM_CLUSTER_B)
         generate_decoys(corpus, rng, organic_ids=organic_ids)
 
     counts = export_corpus(corpus, args.out)
