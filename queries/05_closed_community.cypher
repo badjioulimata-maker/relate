@@ -17,7 +17,7 @@
 //   mutual_follows, mutual_partners
 //   value = mutual_follows / total_follows (between 0 and 1).
 //   Threshold (thresholds.json: closed_community = 0.8):
-//   value >= 0.5 AND total_follows >= 3.
+//   value >= 0.3 AND total_follows >= 3.
 //   The ">= 3 follows" rule avoids accusing an account that
 //   follows a single person (1 mutual out of 1 = ratio 1,
 //   but that is just a pair of friends).
@@ -38,7 +38,7 @@ WITH a, total_follows,
 WITH a, total_follows, mutual_follows, mutual_partners,
      CASE WHEN total_follows = 0 THEN 0.0
           ELSE toFloat(mutual_follows) / total_follows END AS value
-WHERE total_follows >= 3 AND value >= 0.5
+WHERE total_follows >= 3 AND value >= 0.3
 RETURN
   a.id               AS account_id,
   a.handle           AS handle,

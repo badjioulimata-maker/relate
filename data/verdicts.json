@@ -1046,8 +1046,10 @@
   {
     "account_id": "c0131",
     "handle": "@maelle_mer60",
-    "score": 0,
-    "signals_triggered": [],
+    "score": 1,
+    "signals_triggered": [
+      "closed_community"
+    ],
     "cluster": null,
     "is_coordinated": false
   },
@@ -1894,8 +1896,10 @@
   {
     "account_id": "c0237",
     "handle": "@mamadou_cisse22",
-    "score": 0,
-    "signals_triggered": [],
+    "score": 1,
+    "signals_triggered": [
+      "closed_community"
+    ],
     "cluster": null,
     "is_coordinated": false
   },
@@ -2694,8 +2698,10 @@
   {
     "account_id": "c0337",
     "handle": "@axelle_90",
-    "score": 0,
-    "signals_triggered": [],
+    "score": 1,
+    "signals_triggered": [
+      "closed_community"
+    ],
     "cluster": null,
     "is_coordinated": false
   },
@@ -3022,8 +3028,10 @@
   {
     "account_id": "c0378",
     "handle": "@bintasa_96",
-    "score": 0,
-    "signals_triggered": [],
+    "score": 1,
+    "signals_triggered": [
+      "closed_community"
+    ],
     "cluster": null,
     "is_coordinated": false
   },
@@ -3838,8 +3846,10 @@
   {
     "account_id": "c0480",
     "handle": "@ibrahima_ber61",
-    "score": 0,
-    "signals_triggered": [],
+    "score": 1,
+    "signals_triggered": [
+      "closed_community"
+    ],
     "cluster": null,
     "is_coordinated": false
   },
@@ -4206,8 +4216,10 @@
   {
     "account_id": "c0526",
     "handle": "@romane_dub21",
-    "score": 0,
-    "signals_triggered": [],
+    "score": 1,
+    "signals_triggered": [
+      "closed_community"
+    ],
     "cluster": null,
     "is_coordinated": false
   },
@@ -4302,8 +4314,10 @@
   {
     "account_id": "c0538",
     "handle": "@moussaro_89",
-    "score": 0,
-    "signals_triggered": [],
+    "score": 1,
+    "signals_triggered": [
+      "closed_community"
+    ],
     "cluster": null,
     "is_coordinated": false
   },
@@ -5436,13 +5450,12 @@
   {
     "account_id": "c0646",
     "handle": "@weak_signal_01",
-    "score": 2,
+    "score": 1,
     "signals_triggered": [
-      "co_amplification",
       "closed_community"
     ],
     "cluster": null,
-    "is_coordinated": true
+    "is_coordinated": false
   },
   {
     "account_id": "c0647",
@@ -5461,7 +5474,7 @@
     "score": 2,
     "signals_triggered": [
       "co_amplification",
-      "sync_windows_24h"
+      "closed_community"
     ],
     "cluster": null,
     "is_coordinated": true
@@ -5469,10 +5482,9 @@
   {
     "account_id": "c0649",
     "handle": "@clear_murmur_04",
-    "score": 3,
+    "score": 2,
     "signals_triggered": [
       "co_amplification",
-      "sync_windows_24h",
       "closed_community"
     ],
     "cluster": null,
@@ -5503,18 +5515,23 @@
   {
     "account_id": "c0652",
     "handle": "@soft_wave_07",
-    "score": 0,
-    "signals_triggered": [],
+    "score": 3,
+    "signals_triggered": [
+      "co_amplification",
+      "sync_windows_24h",
+      "closed_community"
+    ],
     "cluster": null,
-    "is_coordinated": false
+    "is_coordinated": true
   },
   {
     "account_id": "c0653",
     "handle": "@clear_murmur_08",
-    "score": 2,
+    "score": 3,
     "signals_triggered": [
       "co_amplification",
-      "sync_windows_24h"
+      "sync_windows_24h",
+      "closed_community"
     ],
     "cluster": null,
     "is_coordinated": true
@@ -5522,16 +5539,22 @@
   {
     "account_id": "c0654",
     "handle": "@weak_signal_09",
-    "score": 0,
-    "signals_triggered": [],
+    "score": 3,
+    "signals_triggered": [
+      "co_amplification",
+      "sync_windows_24h",
+      "closed_community"
+    ],
     "cluster": null,
-    "is_coordinated": false
+    "is_coordinated": true
   },
   {
     "account_id": "c0655",
     "handle": "@white_noise_10",
-    "score": 0,
-    "signals_triggered": [],
+    "score": 1,
+    "signals_triggered": [
+      "closed_community"
+    ],
     "cluster": null,
     "is_coordinated": false
   },
@@ -5550,10 +5573,12 @@
   {
     "account_id": "c0657",
     "handle": "@clear_murmur_12",
-    "score": 2,
+    "score": 4,
     "signals_triggered": [
       "co_amplification",
-      "creation_burst"
+      "sync_windows_24h",
+      "creation_burst",
+      "closed_community"
     ],
     "cluster": null,
     "is_coordinated": true
@@ -5561,20 +5586,23 @@
   {
     "account_id": "c0658",
     "handle": "@weak_signal_13",
-    "score": 1,
+    "score": 3,
     "signals_triggered": [
-      "co_amplification"
+      "co_amplification",
+      "sync_windows_24h",
+      "closed_community"
     ],
     "cluster": null,
-    "is_coordinated": false
+    "is_coordinated": true
   },
   {
     "account_id": "c0659",
     "handle": "@white_noise_14",
-    "score": 2,
+    "score": 3,
     "signals_triggered": [
       "co_amplification",
-      "sync_windows_24h"
+      "sync_windows_24h",
+      "closed_community"
     ],
     "cluster": null,
     "is_coordinated": true
@@ -5582,10 +5610,11 @@
   {
     "account_id": "c0660",
     "handle": "@soft_wave_15",
-    "score": 2,
+    "score": 3,
     "signals_triggered": [
       "co_amplification",
-      "sync_windows_24h"
+      "sync_windows_24h",
+      "closed_community"
     ],
     "cluster": null,
     "is_coordinated": true
@@ -5593,10 +5622,11 @@
   {
     "account_id": "c0661",
     "handle": "@clear_murmur_16",
-    "score": 2,
+    "score": 3,
     "signals_triggered": [
       "co_amplification",
-      "sync_windows_24h"
+      "sync_windows_24h",
+      "closed_community"
     ],
     "cluster": null,
     "is_coordinated": true
@@ -5618,7 +5648,7 @@
     "score": 2,
     "signals_triggered": [
       "co_amplification",
-      "sync_windows_24h"
+      "closed_community"
     ],
     "cluster": null,
     "is_coordinated": true
@@ -5641,7 +5671,7 @@
     "score": 2,
     "signals_triggered": [
       "co_amplification",
-      "sync_windows_24h"
+      "closed_community"
     ],
     "cluster": null,
     "is_coordinated": true
@@ -5649,10 +5679,9 @@
   {
     "account_id": "c0666",
     "handle": "@weak_signal_21",
-    "score": 3,
+    "score": 2,
     "signals_triggered": [
       "co_amplification",
-      "sync_windows_24h",
       "closed_community"
     ],
     "cluster": null,
@@ -5661,28 +5690,6 @@
   {
     "account_id": "c0667",
     "handle": "@white_noise_22",
-    "score": 2,
-    "signals_triggered": [
-      "co_amplification",
-      "closed_community"
-    ],
-    "cluster": null,
-    "is_coordinated": true
-  },
-  {
-    "account_id": "c0668",
-    "handle": "@soft_wave_23",
-    "score": 2,
-    "signals_triggered": [
-      "co_amplification",
-      "sync_windows_24h"
-    ],
-    "cluster": null,
-    "is_coordinated": true
-  },
-  {
-    "account_id": "c0669",
-    "handle": "@clear_murmur_24",
     "score": 3,
     "signals_triggered": [
       "co_amplification",
@@ -5693,12 +5700,34 @@
     "is_coordinated": true
   },
   {
+    "account_id": "c0668",
+    "handle": "@soft_wave_23",
+    "score": 3,
+    "signals_triggered": [
+      "co_amplification",
+      "sync_windows_24h",
+      "closed_community"
+    ],
+    "cluster": null,
+    "is_coordinated": true
+  },
+  {
+    "account_id": "c0669",
+    "handle": "@clear_murmur_24",
+    "score": 1,
+    "signals_triggered": [
+      "closed_community"
+    ],
+    "cluster": null,
+    "is_coordinated": false
+  },
+  {
     "account_id": "c0670",
     "handle": "@weak_signal_25",
     "score": 2,
     "signals_triggered": [
       "co_amplification",
-      "sync_windows_24h"
+      "closed_community"
     ],
     "cluster": null,
     "is_coordinated": true
@@ -5709,7 +5738,7 @@
     "score": 2,
     "signals_triggered": [
       "co_amplification",
-      "sync_windows_24h"
+      "closed_community"
     ],
     "cluster": null,
     "is_coordinated": true
@@ -5717,10 +5746,9 @@
   {
     "account_id": "c0672",
     "handle": "@soft_wave_27",
-    "score": 3,
+    "score": 2,
     "signals_triggered": [
       "co_amplification",
-      "sync_windows_24h",
       "closed_community"
     ],
     "cluster": null,
@@ -5729,8 +5757,10 @@
   {
     "account_id": "c0673",
     "handle": "@clear_murmur_28",
-    "score": 0,
-    "signals_triggered": [],
+    "score": 1,
+    "signals_triggered": [
+      "closed_community"
+    ],
     "cluster": null,
     "is_coordinated": false
   },
