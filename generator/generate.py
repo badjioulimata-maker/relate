@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Générateur de corpus synthétique — Projet I2 Relate (rôle de Madix).
+Synthetic corpus generator — Relate I2 Project (Madix's role).
 
-Produit les 8 fichiers JSON dans data/corpus/ conformes à ingest.py,
-config/seuils.json, queries/01_co_amplification.cypher et agent/CONTRAT_ENTREES.md :
+Produces the 8 JSON files in data/corpus/ matching ingest.py,
+config/seuils.json, queries/01_co_amplification.cypher and agent/CONTRAT_ENTREES.md:
   - accounts.json      : [{id, handle, created_at}]
   - posts.json         : [{id, author_id, ts, text}]
   - shares.json        : [{account_id, post_id, ts}]
@@ -11,12 +11,12 @@ config/seuils.json, queries/01_co_amplification.cypher et agent/CONTRAT_ENTREES.
   - hashtags.json      : [{post_id, name}]
   - devices.json       : [{id, account_id}]
   - follows.json       : [{source_id, target_id}]
-  - ground_truth.json  : [{account_id, cluster, label, score_attendu}] (hors Relate)
+  - ground_truth.json  : [{account_id, cluster, label, score_attendu}] (outside Relate)
 
-Jalons :
-  - v1   (8 déc.) : 600 comptes organiques + 45 comptes Cluster A (bruyant, 5/5 signaux)
-  - full (9 déc.) : ajout des 28 comptes Cluster B (discret, 2/5 signaux)
-                   + 60 leurres (25 fans, 20 événement, 15 vague de création, 1/5 chacun)
+Milestones:
+  - v1   (8 Dec): 600 organic accounts + 45 Cluster A accounts (noisy, 5/5 signals)
+  - full (9 Dec): adds 28 Cluster B accounts (discreet, 2/5 signals)
+                   + 60 decoys (25 fans, 20 event, 15 creation wave, 1/5 each)
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ from typing import Dict, List, Optional, Set, Tuple
 
 DEFAULT_SEED = 20261212
 
-# Fenêtres temporelles (ISO-8601 sans suffixe Z, identique au mini-corpus de ingest.py)
+# Time windows (ISO-8601 without a Z suffix, same as the mini-corpus in ingest.py)
 ORG_CREATION_START = datetime(2025, 4, 1, 0, 0, 0)
 ORG_CREATION_END = datetime(2026, 11, 20, 23, 59, 59)
 ACTIVITY_START = datetime(2026, 11, 1, 0, 0, 0)
@@ -47,81 +47,81 @@ NUM_DECOY_WAVE = 15
 
 TOPICS: Dict[str, Dict[str, List[str]]] = {
     "tech": {
-        "hashtags": ["tech", "ia", "opensource", "dev", "cyber", "linux", "cloud", "data"],
+        "hashtags": ["tech", "ai", "opensource", "dev", "cyber", "linux", "cloud", "data"],
         "links": [
             f"https://tech-hebdo.example.org/article-{i:02d}" for i in range(1, 81)
         ],
         "templates": [
-            "Lecture très intéressante sur l'évolution des outils open source cette année.",
-            "On a testé une base de données graphe embarquée au boulot, les perfs sont propres.",
-            "Retour d'expérience après deux semaines sur le nouveau déploiement cloud.",
-            "Toujours impressionné par la qualité des conférences dev cet automne.",
-            "Petit rappel sur les bonnes pratiques de sécurité pour vos dépôts.",
+            "A very interesting read on how open source tools have evolved this year.",
+            "We tested an embedded graph database at work, and the performance is clean.",
+            "Lessons learned after two weeks on the new cloud deployment.",
+            "Still impressed by the quality of the dev talks this autumn.",
+            "A quick reminder about security best practices for your repositories.",
         ],
     },
     "sport": {
-        "hashtags": ["sport", "foot", "running", "velo", "basket", "tennis", "marathon", "dakar"],
+        "hashtags": ["sport", "football", "running", "cycling", "basket", "tennis", "marathon", "dakar"],
         "links": [
             f"https://chrono-sport.example.org/analyse-{i:02d}" for i in range(1, 81)
         ],
         "templates": [
-            "Sortie de 12 km à la fraîche ce matin, ça fait un bien fou.",
-            "Quel match hier soir, le dernier quart-temps était complètement fou.",
-            "Objectif semi-marathon au printemps, on reprend sérieusement l'entraînement.",
-            "Belle sortie vélo malgré le vent aujourd'hui.",
-            "Les jeunes de l'équipe montent vraiment en puissance cette saison.",
+            "A 12 km run in the cool morning air today, it feels amazing.",
+            "What a match last night, the final quarter was completely wild.",
+            "Half-marathon goal this spring, training seriously again.",
+            "A great bike ride despite the wind today.",
+            "The young players on the team are really stepping up this season.",
         ],
     },
     "culture": {
-        "hashtags": ["cinema", "lecture", "musique", "expo", "theatre", "bd", "podcast", "serie"],
+        "hashtags": ["cinema", "reading", "music", "exhibition", "theatre", "comics", "podcast", "series"],
         "links": [
             f"https://ecran-culture.example.org/chronique-{i:02d}" for i in range(1, 81)
         ],
         "templates": [
-            "Je sors du cinéma, la mise en scène et la bande originale sont remarquables.",
-            "Terminé ce roman en deux soirées, je recommande vraiment.",
-            "Superbe exposition ce week-end, la scénographie vaut le détour.",
-            "Découverte d'un podcast passionnant sur l'histoire de la musique.",
-            "Soirée théâtre improvisée, on n'a pas vu le temps passer.",
+            "Just out of the cinema, the direction and soundtrack are remarkable.",
+            "Finished this novel in two evenings, I really recommend it.",
+            "A superb exhibition this weekend, the scenography is worth the trip.",
+            "Discovered a fascinating podcast on the history of music.",
+            "An improvised theatre evening, we did not see the time pass.",
         ],
     },
-    "cuisine": {
-        "hashtags": ["cuisine", "recette", "patisserie", "boulangerie", "cafe", "marche", "saison"],
+    "food": {
+        "hashtags": ["food", "recipe", "pastry", "bakery", "coffee", "market", "season"],
         "links": [
             f"https://table-saison.example.org/recette-{i:02d}" for i in range(1, 81)
         ],
         "templates": [
-            "Premier essai de pain au levain maison : la croûte est enfin réussie !",
-            "Retour du marché avec des légumes frais pour cuisiner ce soir.",
-            "Rien de mieux qu'un bon café filtre pour démarrer la journée.",
-            "Recette simple testée et approuvée par toute la table.",
-            "J'ai passé l'après-midi à perfectionner ma pâte feuilletée.",
+            "First attempt at homemade sourdough bread: the crust finally worked!",
+            "Back from the market with fresh vegetables to cook tonight.",
+            "Nothing beats a good filter coffee to start the day.",
+            "A simple recipe, tested and approved by everyone at the table.",
+            "I spent the afternoon perfecting my puff pastry.",
         ],
     },
-    "sciences": {
-        "hashtags": ["sciences", "climat", "espace", "biologie", "physique", "energie", "recherche"],
+    "science": {
+        "hashtags": ["science", "climate", "space", "biology", "physics", "energy", "research"],
         "links": [
             f"https://revue-sciences.example.org/dossier-{i:02d}" for i in range(1, 81)
         ],
         "templates": [
-            "Les nouvelles images du télescope sont d'une netteté impressionnante.",
-            "Article de vulgarisation très clair sur le stockage d'énergie.",
-            "Passionnant de voir comment la biodiversité reprend vite en ville.",
-            "Un papier bien sourcé pour comprendre les derniers relevés climatiques.",
-            "Conférence publique à la fac ce soir sur la physique quantique.",
+            "The new telescope images are impressively sharp.",
+            "A very clear popular-science article on energy storage.",
+            "Fascinating to see how quickly biodiversity bounces back in the city.",
+            "A well-sourced paper to understand the latest climate readings.",
+            "A public lecture at the university tonight on quantum physics.",
         ],
     },
-    "voyages": {
-        "hashtags": ["voyage", "train", "rando", "montagne", "photo", "patrimoine", "weekend"],
+    "travel": {
+        "hashtags": ["travel", "train", "hiking", "mountain", "photo", "heritage", "weekend"],
         "links": [
             f"https://carnets-route.example.org/itineraire-{i:02d}" for i in range(1, 81)
         ],
         "templates": [
-            "Week-end en train sans voiture, hyper reposant et paysages magnifiques.",
-            "Les couleurs d'automne en montagne sont incroyables cette semaine.",
-            "Quelques photos prises au lever du jour sur le sentier côtier.",
-            "Petit détour par un village découvert un peu par hasard.",
-            "Préparation du prochain itinéraire de randonnée pour le pont.",
+            "A car-free weekend by train, very relaxing with beautiful landscapes.",
+            "The autumn colours in the mountains are incredible this week.",
+            "A few photos taken at dawn on the coastal trail.",
+            "A small detour through a village discovered almost by chance.",
+            "Planning the next hiking route for the long weekend.",
         ],
     },
 }
@@ -146,21 +146,21 @@ LAST_NAMES = [
     "rousseau", "vincent", "muller", "faure", "andre", "mercier", "blanc", "guerin",
 ]
 
-# Campagne coordonnée du Cluster A (bruyant)
-CLUSTER_A_HASHTAGS = ["veritecachee", "boycott2026", "scandaleinfo", "reveilcitoyen"]
+# Coordinated Cluster A campaign (noisy)
+CLUSTER_A_HASHTAGS = ["hiddentruth", "boycott2026", "scandalinfo", "citizenawakening"]
 CLUSTER_A_LINKS = [
-    "https://alerte-info-24.example.net/dossier-exclusif-01",
-    "https://alerte-info-24.example.net/revelations-choc-02",
-    "https://verite-direct.example.net/appel-partage-03",
-    "https://verite-direct.example.net/enquete-interdite-04",
+    "https://alert-info-24.example.net/exclusive-file-01",
+    "https://alert-info-24.example.net/shocking-revelations-02",
+    "https://truth-direct.example.net/share-appeal-03",
+    "https://truth-direct.example.net/forbidden-investigation-04",
 ]
 CLUSTER_A_TEXTS = [
-    "URGENT : ce qu'on refuse de vous montrer dans les médias traditionnels, partagez massivement !",
-    "Scandale total : les chiffres officiels ne tiennent pas, faites tourner ce lien avant suppression.",
-    "Il est temps d'ouvrir les yeux, tout le monde doit voir ce dossier aujourd'hui.",
-    "Partagez en masse ! Personne n'en parle mais les preuves sont là.",
-    "Alerte générale : boycott immédiat, relayez à tous vos contacts !",
-    "Encore une preuve accablante cachée au public. Partage obligatoire !",
+    "URGENT: what they refuse to show you in the mainstream media, share it widely!",
+    "Total scandal: the official figures do not add up, pass this link around before it is taken down.",
+    "Time to open your eyes, everyone must see this file today.",
+    "Share it widely! Nobody talks about it, but the proof is there.",
+    "General alert: boycott now, forward it to all your contacts!",
+    "Yet another damning piece of evidence hidden from the public. Sharing is a must!",
 ]
 
 
@@ -185,7 +185,7 @@ class Corpus:
     devices: Set[Tuple[str, str]] = field(default_factory=set)               # (device_id, account_id)
     follows: Set[Tuple[str, str]] = field(default_factory=set)               # (source_id, target_id)
 
-    # Vérité terrain : account_id -> (cluster, label, score_attendu)
+    # Ground truth: account_id -> (cluster, label, score_attendu)  # labels and field names are frozen by the agent contract, do not translate
     ground_truth: Dict[str, Tuple[Optional[str], str, int]] = field(default_factory=dict)
 
     _next_acc: int = 1
@@ -278,18 +278,18 @@ def make_organic_handle(rng: random.Random) -> str:
 
 def generate_organic_population(corpus: Corpus, rng: random.Random, count: int = NUM_ORGANIC) -> Dict[str, List[str]]:
     """
-    Génère 600 comptes organiques calibrés sous tous les seuils de config/seuils.json :
-    - Création étalée sur ~19 mois (< 10 créations/24h)
-    - 1 appareil personnel (+ 15% second appareil) et 6 foyers de 2 personnes (< 3 comptes/device)
-    - Communautés thématiques ouvertes (50% même thème, 50% hors thème)
-    - Partages étalés sur 5 min à 48 h, liens variés (< 3 co-sharers/lien)
+    Generates 600 organic accounts calibrated below every threshold in config/seuils.json:
+    - Creation spread over ~19 months (< 10 creations/24h)
+    - 1 personal device (+ 15% second device) and 6 households of 2 people (< 3 accounts/device)
+    - Open topic communities (50% same topic, 50% other topics)
+    - Shares spread over 5 min to 48 h, varied links (< 3 co-sharers/link)
     """
     topic_names = list(TOPICS.keys())
     by_topic: Dict[str, List[str]] = {t: [] for t in topic_names}
     account_topic: Dict[str, str] = {}
     all_organic: List[str] = []
 
-    # 1. Comptes et appareils
+    # 1. Accounts and devices
     for _ in range(count):
         topic = rng.choice(topic_names)
         created_at = random_dt(rng, ORG_CREATION_START, ORG_CREATION_END)
@@ -308,14 +308,14 @@ def generate_organic_population(corpus: Corpus, rng: random.Random, count: int =
         if rng.random() < 0.15:
             corpus.assign_device(acc_id, corpus.new_device_id())
 
-    # Bruit réaliste : 6 foyers de 2 comptes partageant un appareil familial (< seuil 3)
+    # Realistic noise: 6 households of 2 accounts sharing a family device (< threshold 3)
     household_sample = rng.sample(all_organic, 12)
     for i in range(0, 12, 2):
         home_dev = corpus.new_device_id()
         corpus.assign_device(household_sample[i], home_dev)
         corpus.assign_device(household_sample[i + 1], home_dev)
 
-    # 2. Graphe FOLLOWS organique
+    # 2. Organic FOLLOWS graph
     influencers_by_topic: Dict[str, List[str]] = {
         topic: rng.sample(members, min(3, len(members)))
         for topic, members in by_topic.items()
@@ -340,7 +340,7 @@ def generate_organic_population(corpus: Corpus, rng: random.Random, count: int =
         if src in following_map:
             following_map[src].append(dst)
 
-    # 3. Publications organiques
+    # 3. Organic posts
     posts_by_author: Dict[str, List[str]] = {a: [] for a in all_organic}
     all_influencers = {inf for lst in influencers_by_topic.values() for inf in lst}
     organic_posts_by_topic: Dict[str, List[str]] = {t: [] for t in topic_names}
@@ -361,8 +361,8 @@ def generate_organic_population(corpus: Corpus, rng: random.Random, count: int =
             posts_by_author[acc_id].append(post_id)
             organic_posts_by_topic[topic].append(post_id)
 
-    # 4. Partages organiques étalés (5 min à 48 h)
-    # Cap à 3 partageurs distincts max par lien organique (<= 2 co_sharers, strictement < seuil 3)
+    # 4. Organic shares, spread out (5 min to 48 h)
+    # Cap at 3 distinct sharers per organic link (<= 2 co_sharers, strictly below threshold 3)
     post_to_links: Dict[str, List[str]] = {}
     for pid, url in corpus.links:
         post_to_links.setdefault(pid, []).append(url)
@@ -405,18 +405,18 @@ def generate_cluster_a(
     size: int = NUM_CLUSTER_A,
 ) -> List[str]:
     """
-    Génère le Cluster A (45 comptes, bruyant) dépassant nettement les 5 seuils de config/seuils.json :
-    1. rafale_creation (>= 10/24h)          : 45 comptes créés en 25 minutes (2026-12-06 02:10-02:35)
-    2. appareil_partage (>= 3 comptes/dev)  : 6 appareils partagés (7-8 comptes par appareil)
-    3. communaute_fermee (>= 0.80 interne)  : ~75% densité interne, 1-2 follows externes (> 93% interne)
-    4. co_amplification (>= 3 co-sharers)   : 16 posts sur 4 liens cibles, 38-43 co-sharers/lien
-    5. synchronisation_fenetres_24h (>= 3)  : 16 vagues de partages groupés en 15-90s (dont 6 en 24h)
+    Generates Cluster A (45 accounts, noisy), clearly above the 5 thresholds in config/seuils.json:
+    1. rafale_creation (>= 10/24h)          : 45 accounts created in 25 minutes (2026-12-06 02:10-02:35)
+    2. appareil_partage (>= 3 accounts/dev) : 6 shared devices (7-8 accounts per device)
+    3. communaute_fermee (>= 0.80 internal) : ~75% internal density, 1-2 external follows (> 93% internal)
+    4. co_amplification (>= 3 co-sharers)   : 16 posts on 4 target links, 38-43 co-sharers/link
+    5. synchronisation_fenetres_24h (>= 3)  : 16 grouped share waves in 15-90s (6 of them in 24h)
     """
     burst_start = datetime(2026, 12, 6, 2, 10, 0)
     burst_end = burst_start + timedelta(minutes=25)
 
     shared_devices = [corpus.new_device_id() for _ in range(6)]
-    prefixes = ["info_flash", "echo_libre", "actu_direct", "citoyen_alerte", "voix_reelle", "pulse_news"]
+    prefixes = ["info_flash", "free_echo", "direct_news", "citizen_alert", "real_voice", "pulse_news"]
 
     cluster_ids: List[str] = []
     for i in range(size):
@@ -434,7 +434,7 @@ def generate_cluster_a(
         if rng.random() < 0.25:
             corpus.assign_device(acc_id, shared_devices[(i + 1) % len(shared_devices)])
 
-    # Communauté fermée : ~75% de densité interne + 1-2 follows externes max
+    # Closed community: ~75% internal density + 1-2 external follows max
     for src in cluster_ids:
         for dst in cluster_ids:
             if src != dst and rng.random() < 0.75:
@@ -442,7 +442,7 @@ def generate_cluster_a(
         for ext in rng.sample(organic_ids, rng.randint(1, 2)):
             corpus.add_follow(src, ext)
 
-    # 16 posts de campagne sur les 6, 7 et 8 déc. (au moins 5 vagues par fenêtre de 24h)
+    # 16 campaign posts on 6, 7 and 8 Dec (at least 5 waves per 24h window)
     pilots = cluster_ids[:4]
     campaign_start = datetime(2026, 12, 6, 9, 0, 0)
     campaign_posts: List[Tuple[str, str]] = []
@@ -458,7 +458,7 @@ def generate_cluster_a(
         post_id = corpus.add_post(author_id, post_ts, text, hashtags=tags, links=links)
         campaign_posts.append((post_id, author_id))
 
-    # Co-amplification massive + synchronisation serrée (15 à 90 secondes après publication)
+    # Massive co-amplification + tight synchronisation (15 to 90 seconds after posting)
     for post_id, author_id in campaign_posts:
         post_ts = corpus.posts[post_id][1]
         potential_sharers = [c for c in cluster_ids if c != author_id]
@@ -477,25 +477,25 @@ def generate_cluster_b(
     size: int = NUM_CLUSTER_B,
 ) -> List[str]:
     """
-    Génère le Cluster B (28 comptes, discret) : coordonné mais sous le seuil
-    d'alerte (score_attendu = 2/5, seuil d'alerte = 3).
-    Seuls 2 signaux sont franchis, et de justesse :
-    1. communaute_fermee (~0.83, seuil 0.80) : densité interne 0.55 + 3 follows externes
-    2. co_amplification (22 co-sharers/lien, seuil 3) : 23 partageurs sur 28 par post
-    Les 3 autres restent propres :
-    - rafale_creation : créations étalées 24 nov. - 5 déc. (max ~4/24h, seuil 10)
-    - appareil_partage : 14 appareils, 2 comptes par appareil (seuil 3)
-    - synchronisation : partages étalés de 20 min à 4 h, pas de vague serrée
-    Question de calibration du 10 déc. (avec mamann) : B est à 2/5, sous l'alerte
-    de 3. Faut-il abaisser l'alerte à 2 (B détecté, leurres à 1 épargnés) ou
-    garder 3 et accepter de rater B ? Les leurres sont calibrés à 1/5 chacun
-    pour que ce choix se tranche sur des chiffres, pas à l'intuition.
+    Generates Cluster B (28 accounts, discreet): coordinated but below the
+    alert threshold (score_attendu = 2/5, alert threshold = 3).
+    Only 2 signals are crossed:
+    1. communaute_fermee (~0.83, threshold 0.80): internal density 0.55 + 3 external follows
+    2. co_amplification (22 co-sharers/link, threshold 3): 23 sharers out of 28 per post
+    The other 3 stay clean:
+    - rafale_creation: creations spread 24 Nov - 5 Dec (max ~6/24h, threshold 10)
+    - appareil_partage: 14 devices, 2 accounts per device (threshold 3)
+    - synchronisation: shares spread from 20 min to 4 h, no tight wave
+    Calibration question for 10 Dec (with mamann): B is at 2/5, below the alert
+    of 3. Should the alert be lowered to 2 (B detected, decoys at 1 spared) or
+    kept at 3, accepting that B is missed? The decoys are calibrated at 1/5 each
+    so this choice is settled on numbers, not on intuition.
     """
     creation_start = datetime(2026, 11, 24, 0, 0, 0)
     creation_end = datetime(2026, 12, 5, 23, 59, 59)
 
     shared_devices = [corpus.new_device_id() for _ in range(14)]
-    prefixes = ["signal_faible", "bruit_blanc", "onde_douce", "murmure_net"]
+    prefixes = ["weak_signal", "white_noise", "soft_wave", "clear_murmur"]
 
     cluster_ids: List[str] = []
     for i in range(size):
@@ -511,7 +511,7 @@ def generate_cluster_b(
         cluster_ids.append(acc_id)
         corpus.assign_device(acc_id, shared_devices[i % len(shared_devices)])
 
-    # Communauté presque fermée : densité interne 0.55 + 3 follows externes
+    # Almost-closed community: internal density 0.55 + 3 external follows
     for src in cluster_ids:
         for dst in cluster_ids:
             if src != dst and rng.random() < 0.55:
@@ -519,16 +519,16 @@ def generate_cluster_b(
         for ext in rng.sample(organic_ids, 3):
             corpus.add_follow(src, ext)
 
-    # 10 posts de campagne discrets (6-8 déc.), 2 liens cibles, hashtags propres
-    b_hashtags = ["dossiervert", "enquetelocale"]
+    # 10 discreet campaign posts (6-8 Dec), 2 target links, clean hashtags
+    b_hashtags = ["greenfile", "localinquiry"]
     b_links = [
-        "https://regard-citoyen.example.org/note-analyse-01",
-        "https://regard-citoyen.example.org/note-analyse-02",
+        "https://citizen-view.example.org/analysis-note-01",
+        "https://citizen-view.example.org/analysis-note-02",
     ]
     b_texts = [
-        "Une analyse posée sur un dossier local qui mérite qu'on s'y attarde.",
-        "Quelques éléments de contexte avant de se faire une opinion.",
-        "On a creusé ce sujet, les sources sont citées dans l'article.",
+        "A measured analysis of a local file that deserves a closer look.",
+        "Some context before forming an opinion.",
+        "We dug into this topic, the sources are cited in the article.",
     ]
     pilots = cluster_ids[:2]
     campaign_start = datetime(2026, 12, 6, 9, 0, 0)
@@ -545,10 +545,9 @@ def generate_cluster_b(
         )
         campaign_posts.append(post_id)
 
-    # Co-amplification juste au-dessus du seuil + délais étalés (20 min à 4 h).
-    # Les partageurs sont tirés dans un vivier fixe de 23 comptes : l'union par
-    # lien (ce que mesure le validateur) reste à 22 co-sharers, juste au-dessus
-    # du seuil de 20, au lieu de saturer à 27 si on tirait dans tout le cluster.
+    # Co-amplification above threshold + spread-out delays (20 min to 4 h).
+    # Sharers are drawn from a fixed pool of 23 accounts: the union per link
+    # stays at 22 co-sharers instead of saturating at 27.
     campaign_pool = rng.sample(cluster_ids, 23)
     for post_id in campaign_posts:
         post_ts = corpus.posts[post_id][1]
@@ -570,34 +569,34 @@ def generate_decoys(
     organic_ids: List[str],
 ) -> Dict[str, List[str]]:
     """
-    Génère les 3 leurres (label 'leurre', cluster None, score_attendu = 1) :
-    chacun ne déclenche qu'UN seul signal, pour piéger la détection naïve
-    à un signal sans jamais atteindre l'alerte multi-signaux (3).
-    - fans : 25 comptes qui partagent massivement 1 post organique viral
-      -> co_amplification seule (24 co-sharers, seuil 3). Le reste est propre :
-      créations étalées, 1 appareil chacun, follows vers des influenceurs.
-    - événement : 20 comptes qui partagent 3 posts d'un même événement en
-      2-6 minutes -> synchronisation seule (3 vagues/24h, seuil 3).
-      Sans lien partagé : 0 co-sharer sur lien (strictement sous le seuil 3).
-    - vague : 15 comptes créés le même jour (7 déc., 15 en 24h, seuil 10)
-      -> rafale_creation seule. Comportement par ailleurs organique.
+    Generates the 3 decoys (label 'leurre', cluster None, score_attendu = 1):
+    each triggers only ONE signal, to trap naive single-signal detection
+    without ever reaching the multi-signal alert (3).
+    - fans: 25 accounts sharing massively 1 dedicated viral organic post
+      -> co_amplification only (24 co-sharers, threshold 3). The rest is clean:
+      spread-out creations, 1 device each, follows to influencers.
+    - event: 20 accounts sharing 3 linkless posts of the same event within
+      2-6 minutes -> synchronisation only (3 waves/24h, threshold 3).
+      No shared link: 0 co-sharers on links (strictly below threshold 3).
+    - wave: 15 accounts created on the same day (7 Dec, 15 in 24h, threshold 10)
+      -> rafale_creation only. Otherwise organic behaviour.
     """
-    decoys: Dict[str, List[str]] = {"fans": [], "evenement": [], "vague": []}
+    decoys: Dict[str, List[str]] = {"fans": [], "event": [], "wave": []}
 
-    # --- Leurres fans : co-amplification seule ---
-    # Post viral dédié publié par un compte organique (non partagé par d'autres organiques)
+    # --- Fan decoys: co-amplification only ---
+    # Dedicated viral post by an organic account (not shared by other organics)
     viral_author = rng.choice(organic_ids)
     viral_ts = datetime(2026, 12, 4, 15, 0, 0)
     viral_post = corpus.add_post(
         viral_author,
         viral_ts,
-        "Interview très attendue ce soir, le lien de l'article complet !",
-        hashtags=["culture", "actu"],
-        links=["https://ecran-culture.example.org/interview-virale-exclusif"],
+        "Highly anticipated interview tonight, here is the full article!",
+        hashtags=["culture", "news"],
+        links=["https://ecran-culture.example.org/viral-interview-exclusive"],
     )
     for i in range(NUM_DECOY_FANS):
         acc_id = corpus.add_account(
-            handle=f"@fan_actu_{i + 1:02d}",
+            handle=f"@news_fan_{i + 1:02d}",
             created_at=random_dt(rng, ORG_CREATION_START, ORG_CREATION_END),
             label="leurre",
             cluster=None,
@@ -612,18 +611,18 @@ def generate_decoys(
         if share_ts <= ACTIVITY_END:
             corpus.add_share(acc_id, viral_post, share_ts)
 
-    # --- Leurres événement : synchronisation seule (sans lien pour éviter co_amplification >= 3) ---
+    # --- Event decoys: synchronisation only (no link so co_amplification stays 0 < 3) ---
     event_ids: List[str] = []
     for i in range(NUM_DECOY_EVENT):
         acc_id = corpus.add_account(
-            handle=f"@supporter_finale_{i + 1:02d}",
+            handle=f"@finals_supporter_{i + 1:02d}",
             created_at=random_dt(rng, ORG_CREATION_START, ORG_CREATION_END),
             label="leurre",
             cluster=None,
             score_attendu=1,
         )
         event_ids.append(acc_id)
-        decoys["evenement"].append(acc_id)
+        decoys["event"].append(acc_id)
         corpus.assign_device(acc_id, corpus.new_device_id())
         for dst in rng.sample(organic_ids, rng.randint(6, 10)):
             corpus.add_follow(acc_id, dst)
@@ -633,8 +632,8 @@ def generate_decoys(
         post_ts = event_start + timedelta(hours=k * 2)
         post_id = corpus.add_post(
             author_id, post_ts,
-            "La finale ce soir, tout le monde devant le match !",
-            hashtags=["finale", "sport"], links=[],
+            "The final tonight, everyone in front of the match!",
+            hashtags=["final", "sport"], links=[],
         )
         for sharer in event_ids:
             if sharer == author_id:
@@ -642,22 +641,22 @@ def generate_decoys(
             delay_s = rng.randint(120, 360)
             corpus.add_share(sharer, post_id, post_ts + timedelta(seconds=delay_s))
 
-    # --- Leurres vague de création : rafale seule ---
+    # --- Creation-wave decoys: burst only ---
     wave_start = datetime(2026, 12, 7, 9, 0, 0)
     wave_end = wave_start + timedelta(hours=6)
     for i in range(NUM_DECOY_WAVE):
         acc_id = corpus.add_account(
-            handle=f"@nouveau_dec_{i + 1:02d}",
+            handle=f"@new_dec_{i + 1:02d}",
             created_at=random_dt(rng, wave_start, wave_end),
             label="leurre",
             cluster=None,
             score_attendu=1,
         )
-        decoys["vague"].append(acc_id)
+        decoys["wave"].append(acc_id)
         corpus.assign_device(acc_id, corpus.new_device_id())
         for dst in rng.sample(organic_ids, rng.randint(8, 15)):
             corpus.add_follow(acc_id, dst)
-        # 1-3 posts organiques + partages étalés, comme un compte normal
+        # 1-3 organic posts + spread-out shares, like a normal account
         start_ts = max(ACTIVITY_START, corpus.accounts[acc_id][1] + timedelta(hours=1))
         for _ in range(rng.randint(1, 3)):
             ts = random_dt(rng, start_ts, ACTIVITY_END - timedelta(hours=2))
@@ -738,10 +737,10 @@ def export_corpus(corpus: Corpus, out_dir: Path) -> Dict[str, int]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Générateur de corpus synthétique I2 (Relate)")
-    parser.add_argument("--stage", choices=["v1", "full"], default="v1", help="Jalon : v1 (8 déc.) ou full (9 déc.)")
-    parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help=f"Graine fixe (défaut: {DEFAULT_SEED})")
-    parser.add_argument("--out", type=Path, default=Path("data/corpus"), help="Dossier de sortie JSON")
+    parser = argparse.ArgumentParser(description="Synthetic corpus generator I2 (Relate)")
+    parser.add_argument("--stage", choices=["v1", "full"], default="v1", help="Milestone: v1 (8 Dec) or full (9 Dec)")
+    parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help=f"Fixed seed (default: {DEFAULT_SEED})")
+    parser.add_argument("--out", type=Path, default=Path("data/corpus"), help="JSON output folder")
     args = parser.parse_args()
 
     rng = random.Random(args.seed)
@@ -756,7 +755,7 @@ def main() -> None:
         generate_decoys(corpus, rng, organic_ids=organic_ids)
 
     counts = export_corpus(corpus, args.out)
-    print(f"Corpus '{args.stage}' généré dans {args.out.resolve()} (seed={args.seed})")
+    print(f"Corpus '{args.stage}' generated in {args.out.resolve()} (seed={args.seed})")
     print(json.dumps(counts, indent=2, ensure_ascii=False))
 
 

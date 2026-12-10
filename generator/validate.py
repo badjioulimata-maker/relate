@@ -168,11 +168,11 @@ def validate(corpus_dir: Path, seuils_path: Path) -> int:
     for aid, (group_key, label, _) in gt.items():
         if label == "leurre":
             handle = accounts[aid][0]
-            if handle.startswith("@fan_"):
+            if handle.startswith(("@news_fan_", "@fan_")):
                 groups["leurre:fans"].append(aid)
-            elif handle.startswith("@supporter_"):
+            elif handle.startswith(("@finals_supporter_", "@supporter_")):
                 groups["leurre:event"].append(aid)
-            elif handle.startswith("@nouveau_"):
+            elif handle.startswith(("@new_dec_", "@nouveau_")):
                 groups["leurre:vague"].append(aid)
             else:
                 groups["leurre"].append(aid)
