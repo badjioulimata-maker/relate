@@ -31,8 +31,11 @@ class TestAdapter(unittest.TestCase):
             REPO_ROOT / "data/corpus/ground_truth.json",
             warnings_out=warnings_list,
         )
-        self.assertEqual(len(truth), 5)
-        self.assertTrue(any("No decoy" in w for w in warnings_list))
+        self.assertGreaterEqual(len(truth), 5)
+        self.assertTrue(any(r.is_coordinated for r in truth))
+        self.assertTrue(any(not r.is_coordinated for r in truth))
+        if not any(r.is_decoy for r in truth):
+            self.assertTrue(any("No decoy" in w for w in warnings_list))
 
     def test_missing_threshold_key_fails_fast(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 from agent import investigate
-from agent.adapter import load_signals, load_thresholds
+from agent.adapter import load_ground_truth, load_signals, load_thresholds
 from agent.graph_client import RelateGraphClient
 from agent.llm_client import LLMClientError, LLMConfig, resolve_llm_config
 from agent.tools import TOOL_REGISTRY, run_tool
@@ -67,10 +67,17 @@ class _FailingLLMClient:
 class TestToolsAndAgent(unittest.TestCase):
     def test_four_tools_on_faux_mouvement_and_exemple(self) -> None:
         thresholds = load_thresholds(REPO_ROOT / "config/seuils.json")
+        corpus_gt = load_ground_truth(
+            REPO_ROOT / "data/corpus/ground_truth.json", warnings_out=[]
+        )
+        cluster_a_ids = [
+            r.account_id for r in corpus_gt if r.is_coordinated and r.cluster == "A"
+        ]
+        self.assertTrue(cluster_a_ids)
         with RelateGraphClient(REPO_ROOT / "data/faux-mouvement.rl") as client:
             self.assertTrue(client.available)
             for name in TOOL_REGISTRY:
-                res = run_tool(name, client, ["c0004", "c0005"], thresholds)
+                res = run_tool(name, client, cluster_a_ids, thresholds)
                 self.assertEqual(res["source"], "relate")
                 self.assertGreaterEqual(len(res["proofs"]), 1)
 
