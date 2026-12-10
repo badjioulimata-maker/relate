@@ -28,29 +28,39 @@ per signal, traversing 2 to 4 hops.
 ```bash
 pip install -r requirements.txt
 python ingest.py --corpus data/corpus --out data/fake-movement.rl --verify
+python generate_signals.py
+./run.sh
 ```
 
 `ingest.py` reads the corpus JSON (`data/corpus/`, one file per entity
-type, fixed seed `20261212`) and builds the store. The current corpus
-is the frozen corpus: 733 accounts (600 organic, 45 coordinated
-cluster A, 28 discreet cluster B, 60 decoys), ingested into
-`data/fake-movement.rl`.
+type, fixed seed `20261212`) and builds the persistent Relate store
+`data/fake-movement.rl` (733 accounts: 600 organic, 45 coordinated
+Cluster A, 28 discreet Cluster B linked to A via 3 bridge accounts and
+shared narrative with 0 shared devices, plus 60 innocent decoys).
+`generate_signals.py` runs the 5 Cypher signals (`queries/01..05*.cypher`)
+against `config/thresholds.json`, and `./run.sh` runs the investigative
+agent (`report.md`) and deterministic benchmark.
 
 ## Current status (10 Dec 2026)
 
-Verified on the frozen corpus (733 accounts):
+Verified on the frozen bridge corpus (733 accounts, clean-clone tested):
 
-- **Ingestion**: 733 accounts, 1,570 posts, 3,321 shares, 11,028 follows.
-- **Signal 1 — co-amplification (threshold 3)**: flags 93 accounts
-  (all 45 cluster A, 23/28 cluster B, 25 fan decoys) — precision 0.73,
-  recall 0.93. The 25 fan decoys trigger only this one signal, which is
-  exactly why a single signal never suffices to accuse an account.
-- **Tests**: 13/13 pass.
-- **Showcase site** (`site/`): graph on the frozen corpus, raw
-  terminal style; draft investigation report in `report.md`.
+- **Ingestion (`data/fake-movement.rl`)**: 733 accounts, 1,569 posts, 3,348 `SHARED`, 11,045 `FOLLOWS`, 769 devices, 838 `USES_DEVICE`, 331 links, 54 hashtags.
+- **5-Signal Engine (`queries/01..05b`, `generate_signals.py`)**: calibrated thresholds in `config/thresholds.json` (`alert_score = 2`, `closed_community = 0.5`, `co_amplification = 3`, `sync_windows_24h = 3`, `shared_device = 3`, `creation_burst = 10`).
+- **Benchmark on the bridge store** (Relate multi-signal `score >= 2` vs naive `co_amplification` only):
 
-Still pending: signals 2–5 and calibration (alert at 2 or 3), the full
-multi-signal benchmark, the demo video.
+| Metric | Naive (`co_amplification` only) | Relate Multi-Signal (`score >= 2`) |
+| --- | ---: | ---: |
+| **Innocent Decoys Falsely Flagged (Decoy FPR)** | **25/60 (41.7%)** | **0/60 (0.0%)** |
+| Precision | 73.1% | **100.0%** |
+| Recall | 93.2% | 86.3% |
+| F1 | 81.9% | **92.6%** |
+| True Positives (TP) / False Positives (FP) / False Negatives (FN) | 68 / 25 / 5 | 63 / 0 / 10 |
+
+- **Tests**: 13/13 pass (`unittest` and `pytest`, verified from a fresh clean clone).
+- **Showcase site (`site/`)**: static 8-scene 3D montage in English (`site/index.html`, Three.js + D3) covering the 733-account corpus and 5-signal benchmark (`python3 -m http.server 8080 --directory site`).
+
+Still pending: committing regenerated `data/verdicts.json` and `data/signals.jsonl` on the bridge store (currently pre-bridge on `main`), demo video, and Devpost submission.
 
 ## Data model
 
@@ -69,7 +79,7 @@ multi-signal benchmark, the demo video.
 (Post)-[:USES]->(Hashtag)
 ```
 
-Ground truth (`is_planted` / `cluster`) lives only in
+Ground truth (`label` / `cluster` / `expected_score`) lives only in
 `data/corpus/ground_truth.json`, never in the graph.
 
 ## Team
@@ -106,8 +116,11 @@ Deterministically evaluates multi-signal verdicts (`score >= alert_score`) again
 # Run the investigative agent and benchmark on the standalone 12-account example dataset
 ./run.sh --example
 
-# Run the unit test suite
+# Run the full unit test suite (13/13)
 python -m unittest discover -s tests -v
+
+# Serve the static 3D showcase site locally
+python3 -m http.server 8080 --directory site
 ```
 
 Relate by Neo4j Hackathon — closes 11 Dec 18:00 PST / 12 Dec 02:00 Dakar.
