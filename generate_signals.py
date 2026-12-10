@@ -4,8 +4,8 @@
 Role 3 (mamann / Oulimata) - I2 "The Fake Spontaneous Movement".
 English renaming update - 10 Dec 2026.
 
-Usage (from the repo root, on Windows):
-    py -3.13 generate_signals.py
+Usage (from the repo root):
+    python generate_signals.py
 
 What the script does, in order:
   1. Opens the graph data/fake-movement.rl read-only.
@@ -122,21 +122,21 @@ def main():
     try:
         import relate
     except ImportError:
-        print("ERREUR : le module 'relate' est introuvable.")
-        print("Lance d'abord : py -3.13 -m pip install -r requirements.txt")
+        print("ERROR: module 'relate' not found.")
+        print("Run first: pip install -r requirements.txt")
         return 1
 
     if not DB_PATH.exists():
-        print(f"ERREUR : graphe introuvable : {DB_PATH}")
-        print("Lance d'abord l'ingestion :")
-        print("  py -3.13 ingest.py --corpus data/corpus "
+        print(f"ERROR: graph store not found: {DB_PATH}")
+        print("Run ingestion first:")
+        print("  python ingest.py --corpus data/corpus "
               "--out data/fake-movement.rl --verify")
         return 1
 
     thresholds = json.loads(THRESHOLDS_PATH.read_text(encoding="utf-8"))
     alert_score = int(thresholds["alert_score"])
-    print(f"Seuils lus dans config/thresholds.json : {thresholds}")
-    print(f"Graphe : {DB_PATH}")
+    print(f"Thresholds read from config/thresholds.json: {thresholds}")
+    print(f"Graph store: {DB_PATH}")
 
     db = relate.connect(str(DB_PATH), read_only=True)
     cur = db.cursor()
@@ -145,7 +145,7 @@ def main():
                 "a.handle AS handle ORDER BY a.id")
     accounts = {row["account_id"]: row.get("handle")
                 for row in cur.fetchall()}
-    print(f"Comptes dans le graphe : {len(accounts)}")
+    print(f"Accounts in graph: {len(accounts)}")
 
     best = {}  # (account_id, signal) -> kept row of signals.jsonl
     duplicates_removed = 0
@@ -153,15 +153,15 @@ def main():
     for filename in SIGNAL_FILES:
         path = QUERIES_DIR / filename
         if not path.exists():
-            print(f"ERREUR : requete manquante : {path}")
+            print(f"ERROR: missing query file: {path}")
             return 1
         cur.execute(clean_query(path.read_text(encoding="utf-8")))
         rows = cur.fetchall()
         for row in rows:
             signal = row["signal"]
             if signal not in CANONICAL_ORDER:
-                print(f"ATTENTION : nom de signal non canonique "
-                      f"'{signal}' dans {filename} - ligne ignoree.")
+                print(f"WARNING: non-canonical signal name "
+                      f"'{signal}' in {filename} - row skipped.")
                 continue
             account = row["account_id"]
             value = jsonable(row.get("value"))
@@ -197,12 +197,12 @@ def main():
                 else:
                     kept["evidence"] = merge_evidence(
                         kept["evidence"], entry["evidence"])
-        print(f"  {filename} : {len(rows)} ligne(s)")
+        print(f"  {filename}: {len(rows)} row(s)")
 
     signals = list(best.values())
     if duplicates_removed:
-        print(f"  Doublons compte x signal fusionnes : "
-              f"{duplicates_removed} ligne(s) en trop retiree(s)")
+        print(f"  Merged duplicate account x signal rows: "
+              f"{duplicates_removed} extra row(s) removed")
     # Calibration counts distinct accounts per signal: after
     # dedupe each entry is a unique account x signal pair.
     per_signal = Counter()
@@ -226,8 +226,8 @@ def main():
                 if row.get(key):
                     involved_ids.add(row[key])
         diagnostics[filename] = len(involved_ids)
-        print(f"  {filename} (diagnostic) : {len(rows)} ligne(s), "
-              f"{diagnostics[filename]} compte(s) implique(s)")
+        print(f"  {filename} (diagnostic): {len(rows)} row(s), "
+              f"{diagnostics[filename]} account(s) involved")
 
     # Verdicts: one per account, score = number of distinct signals.
     triggered = defaultdict(set)
@@ -255,32 +255,32 @@ def main():
         json.dump(verdicts, handle, ensure_ascii=False, indent=2)
 
     print()
-    print("=== Calibration : comptes declenches par signal ===")
+    print("=== Calibration: accounts triggered per signal ===")
     for signal in CANONICAL_ORDER:
         signal_values = values.get(signal, [])
-        summary = (f"valeur min {min(signal_values)}, "
+        summary = (f"min value {min(signal_values)}, "
                    f"max {max(signal_values)}"
-                   if signal_values else "pas de valeur numerique")
-        print(f"  {signal} : {per_signal.get(signal, 0)} compte(s) "
+                   if signal_values else "no numeric value")
+        print(f"  {signal}: {per_signal.get(signal, 0)} account(s) "
               f"- {summary}")
     for filename, count in diagnostics.items():
-        print(f"  {filename} (diagnostic) : {count} compte(s)")
+        print(f"  {filename} (diagnostic): {count} account(s)")
 
     distribution = Counter(verdict["score"] for verdict in verdicts)
-    print("=== Repartition des scores ===")
+    print("=== Score distribution ===")
     for score in sorted(distribution):
-        print(f"  score {score} : {distribution[score]} compte(s)")
+        print(f"  score {score}: {distribution[score]} account(s)")
     coordinated = [verdict for verdict in verdicts
                    if verdict["is_coordinated"]]
-    print(f"Comptes coordonnes (score >= {alert_score}) : "
+    print(f"Coordinated accounts (score >= {alert_score}): "
           f"{len(coordinated)}")
     for verdict in coordinated:
-        print(f"  {verdict['account_id']} ({verdict['handle']}) : "
+        print(f"  {verdict['account_id']} ({verdict['handle']}): "
               f"score {verdict['score']} - "
               f"{', '.join(verdict['signals_triggered'])}")
     print()
-    print("Fichiers ecrits : data/signals.jsonl, data/verdicts.json")
-    print("Ensuite, avec Bathily : py -3.13 -m agent.benchmark "
+    print("Files written: data/signals.jsonl, data/verdicts.json")
+    print("Next, run benchmark: python -m agent.benchmark "
           "--verdicts data/verdicts.json --signals data/signals.jsonl "
           "--ground-truth data/corpus/ground_truth.json "
           "--thresholds config/thresholds.json")

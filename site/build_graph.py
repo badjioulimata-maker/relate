@@ -17,8 +17,14 @@ import argparse
 import json
 import os
 import sys
+from pathlib import Path
 
 import relate
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+from agent.benchmark import run_benchmark
 
 
 def load_json(path):
@@ -103,6 +109,15 @@ def main(argv=None):
             "shared_links": sorted(shared_by_account.get(aid, [])),
         })
 
+    bench = run_benchmark(
+        verdicts_path=args.verdicts,
+        signals_path=args.signals,
+        ground_truth_path=args.ground_truth,
+        thresholds_path=REPO_ROOT / "config/thresholds.json",
+    )
+    ms = bench["multi_signal"]
+    ns = bench["naive_single_signal"]
+
     graph = {
         "meta": {
             "dataset": args.dataset,
@@ -117,15 +132,25 @@ def main(argv=None):
             for e in follows
         ],
         "benchmark": {
-            # Example-dataset benchmark (agent/benchmark.py on data/example/).
-            # Re-run benchmark.py on the full corpus and replace these
-            # numbers when rebuilding graph.json for the full dataset.
-            "dataset": "example (12 accounts)",
-            "multi_signal": {"precision": 1.0, "recall": 1.0, "f1": 1.0,
-                             "tp": 4, "fp": 0, "fn": 0, "decoy_fpr": "0/3"},
-            "naive_single_signal": {"precision": 0.571, "recall": 1.0,
-                                    "f1": 0.727, "tp": 4, "fp": 3, "fn": 0,
-                                    "decoy_fpr": "3/3"},
+            "dataset": args.dataset,
+            "multi_signal": {
+                "precision": round(ms["precision"], 4),
+                "recall": round(ms["recall"], 4),
+                "f1": round(ms["f1"], 4),
+                "tp": ms["tp"],
+                "fp": ms["fp"],
+                "fn": ms["fn"],
+                "decoy_fpr": f"{ms['decoy_fp']}/{ms['decoy_total']}",
+            },
+            "naive_single_signal": {
+                "precision": round(ns["precision"], 4),
+                "recall": round(ns["recall"], 4),
+                "f1": round(ns["f1"], 4),
+                "tp": ns["tp"],
+                "fp": ns["fp"],
+                "fn": ns["fn"],
+                "decoy_fpr": f"{ns['decoy_fp']}/{ns['decoy_total']}",
+            },
         },
     }
 

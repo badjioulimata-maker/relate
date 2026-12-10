@@ -21,7 +21,7 @@
 
 ## Cluster Dossiers
 
-### Cluster `unassigned` — 68 accounts
+### Cluster `detected` — 68 accounts
 
 | Account | Handle | Observed Role | Score | Triggered Signals |
 | --- | --- | --- | ---: | --- |

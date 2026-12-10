@@ -65,7 +65,7 @@ class _FailingLLMClient:
 
 
 class TestToolsAndAgent(unittest.TestCase):
-    def test_four_tools_on_faux_mouvement_and_example(self) -> None:
+    def test_four_tools_on_fake_movement_and_example(self) -> None:
         thresholds = load_thresholds(REPO_ROOT / "config/thresholds.json")
         corpus_gt = load_ground_truth(
             REPO_ROOT / "data/corpus/ground_truth.json", warnings_out=[]

@@ -16,7 +16,7 @@ Frozen data model (English):
   (Post)-[:CONTAINS]->(Link)
   (Post)-[:USES]->(Hashtag)
 
-Ground truth (is_planted / cluster) lives ONLY in
+Ground truth (label / cluster / expected_score) lives ONLY in
 data/corpus/ground_truth.json — it is never written into the graph.
 
 Usage:
