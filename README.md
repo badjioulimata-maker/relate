@@ -76,7 +76,7 @@ Verified on the frozen bridge corpus (733 accounts, clean-clone tested):
 | F1 | 81.9% | **96.5%** |
 | True Positives (TP) / False Positives (FP) / False Negatives (FN) | 68 / 25 / 5 | 68 / 0 / 5 |
 
-- **Tests**: 18/18 pass (`unittest` and `pytest`, verified from a fresh clean clone).
+- **Tests**: 21/21 pass (`unittest` and `pytest`, verified from a fresh clean clone).
 - **Showcase site (`site/`)**: static 8-scene 3D montage in English (`site/index.html`, Three.js + D3) covering the 733-account corpus and 5-signal benchmark (`python3 -m http.server 8080 --directory site`).
 
 Still pending: demo video and Devpost submission.
@@ -117,7 +117,7 @@ The agent ([agent/investigate.py](agent/investigate.py)) reads `verdicts.json`, 
 3. `inspect_shared_devices` — `USES_DEVICE` pivot and detection of co-users outside the cluster.
 4. `inspect_creation_timeline` — `created_at` timeline and peak 24-hour creation burst.
 
-Every proof rendered in `report.md` follows a **3-part format** (pointable Relate graph path, quantified metrics + exact examples, normative justification against `config/thresholds.json`).
+Every proof rendered in `report.md` follows a **3-part format** (pointable Relate graph path, quantified metrics + exact examples, normative justification against `config/thresholds.json`). When `verdicts.json` leaves cluster labels unassigned, [agent/cluster_discovery.py](agent/cluster_discovery.py) automatically partitions coordinated accounts into `core_cell` (45) and `stealth_cell` (23) purely from Relate topology and exposes the cross-cell `FOLLOWS` bridges and shared campaign links (zero ground truth). In LLM mode, [agent/verifier.py](agent/verifier.py) deterministically checks every cited account, device, post, URL, and hashtag against the Relate tool outputs (`VERIFIED (X/X cited entities grounded in Relate)`).
 
 - **Deterministic mode (default offline, zero API key)**: runs all 4 Relate tools, prints a clean plain-text executive summary to the terminal, and writes the full 3-part proof dossier to `report.md`.
 - **LLM Agent mode (optional, zero extra pip dependencies)**: bounded OpenAI-compatible tool-calling loop (max 6 tool calls per cluster, `agent/llm_client.py`) with an interactive CLI setup wizard (`agent/setup_wizard.py`, saves optionally to `.env` with `chmod 600`), and automatic fallback to deterministic mode on any API error or non-interactive terminal (`--no-prompt`).
@@ -149,6 +149,27 @@ LLM_BASE_URL="https://api.example.com/v1" LLM_API_KEY="your-key" LLM_MODEL="your
   python -m agent.investigate --mode llm
 ```
 
+## MCP Server (`agent/mcp_server.py`)
+
+A zero-dependency JSON-RPC 2.0 MCP server (`stdio`) exposes 6 bounded, read-only Relate tools directly over `data/fake-movement.rl` (`list_detected_clusters`, `inspect_account`, `inspect_cluster_propagation`, `inspect_follow_structure`, `inspect_shared_devices`, `inspect_creation_timeline`) — zero free-form Cypher, zero ground truth:
+
+```bash
+python -m agent.mcp_server
+```
+
+Example MCP client configuration (Claude Desktop / Cursor / Gemini CLI):
+
+```json
+{
+  "mcpServers": {
+    "relate-fake-movement": {
+      "command": "python",
+      "args": ["-m", "agent.mcp_server"]
+    }
+  }
+}
+```
+
 ## Benchmark (`agent/benchmark.py`)
 
 Deterministically evaluates multi-signal verdicts (`score >= alert_score`) against a naive single-signal baseline (`co_amplification` only) on `ground_truth.json` (never loaded into Relate or exposed to the agent). Metrics: **Innocent Decoys Falsely Flagged (Decoy FPR)** (with explicit fallback to global FPR when no decoy labels are present), Precision, Recall, F1, TP/FP/FN.
@@ -172,7 +193,7 @@ pip install -r requirements.txt
 # Run on the compact 12-account example dataset
 ./run.sh --example
 
-# Run the full unit test suite (18/18)
+# Run the full unit test suite (21/21)
 python -m unittest discover -s tests -v
 
 # Serve the static 3D showcase site locally

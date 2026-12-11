@@ -6,7 +6,7 @@
 - **Relate database**: `data/fake-movement.rl` (connected read-only)
 - **Accounts evaluated**: 733
 - **Accounts flagged as coordinated**: 68
-- **Clusters detected**: 1
+- **Clusters detected**: 2
 
 ### Active Thresholds (`config/thresholds.json`)
 
@@ -21,17 +21,17 @@
 
 ## Cluster Dossiers
 
-### Cluster `detected` — 68 accounts
+### Cluster `core_cell` — 45 accounts
 
 #### Structured Proofs (3-Part Format)
 
 - **Signal**: `co_amplification` *(source: relate)*
   - **Part 1 (Relate Path)**: `(:Account {id: "c0604"})-[:POSTED]->(:Post {id: "p01512"})<-[:SHARED {ts: "2026-12-06T19:10:17"}]-(:Account {id: "c0613"}) ; (:Post {id: "p01512"})-[:CONTAINS]->(:Link {url: "https://truth-direct.example.net/forbidden-investigation-04"})`
-  - **Part 2 (Metrics & Facts)**: 25 post(s) amplified by the cluster; on `p01512` (link `https://truth-direct.example.net/forbidden-investigation-04`, hashtag `#boycott2026`), 41 cluster accounts shared within 72 s (median inter-share delta: 1.0 s). Examples: `c0613` (2026-12-06T19:10:17), `c0612` (2026-12-06T19:11:29).
+  - **Part 2 (Metrics & Facts)**: 16 post(s) amplified by the cluster; on `p01512` (link `https://truth-direct.example.net/forbidden-investigation-04`, hashtag `#boycott2026`), 41 cluster accounts shared within 72 s (median inter-share delta: 1.0 s). Examples: `c0613` (2026-12-06T19:10:17), `c0612` (2026-12-06T19:11:29).
   - **Part 3 (Justification)**: Relate measurement compared against `co_amplification`=3 and `sync_windows_24h`=3 (config/thresholds.json); converges with closed_community, creation_burst, shared_device, sync_windows_24h (score >= alert_score=2).
 - **Signal**: `closed_community` *(source: relate)*
   - **Part 1 (Relate Path)**: `(:Account {id: "c0601"})-[:FOLLOWS]->(:Account {id: "c0603"})`
-  - **Part 2 (Metrics & Facts)**: 1788 internal `FOLLOWS` edges / 2000 outgoing (internal ratio: 89.40%, internal density: 39.24%, external edges: 212). Examples: `c0601` -> `c0603`, `c0601` -> `c0604`.
+  - **Part 2 (Metrics & Facts)**: 1500 internal `FOLLOWS` edges / 1577 outgoing (internal ratio: 95.12%, internal density: 75.76%, external edges: 77). Examples: `c0601` -> `c0603`, `c0601` -> `c0604`.
   - **Part 3 (Justification)**: Exceeds threshold `closed_community`=0.3 read from config/thresholds.json; converges with co_amplification, creation_burst, shared_device, sync_windows_24h (score >= alert_score=2).
 - **Signal**: `shared_device` *(source: relate)*
   - **Part 1 (Relate Path)**: `(:Account {id: "c0601"})-[:USES_DEVICE]->(:Device {id: "dev-0690"})<-[:USES_DEVICE]-(:Account {id: "c0607"})`
@@ -58,56 +58,11 @@
   - **Part 2 (Metrics & Facts)**: 9 cluster accounts share `dev-0695` (external co-users outside cluster: 0). Examples: `c0606` (@pulse_news_06), `c0611` (@real_voice_11).
   - **Part 3 (Justification)**: Exceeds threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
 - **Signal**: `creation_burst` *(source: relate)*
-  - **Part 1 (Relate Path)**: `(:Account {id: "c0647", created_at: "2026-11-24T03:11:02"}) .. (:Account {id: "c0632", created_at: "2026-12-06T02:33:42"})`
-  - **Part 2 (Metrics & Facts)**: 46/68 cluster accounts created within a 24h window (total span: 1034560 s / 17242.7 min, from 2026-12-05T20:37:26 to 2026-12-06T02:33:42). Examples: `c0647` (@white_noise_02), `c0632` (@free_echo_32).
+  - **Part 1 (Relate Path)**: `(:Account {id: "c0639", created_at: "2026-12-06T02:10:51"}) .. (:Account {id: "c0632", created_at: "2026-12-06T02:33:42"})`
+  - **Part 2 (Metrics & Facts)**: 45/45 cluster accounts created within a 24h window (total span: 1371 s / 22.9 min, from 2026-12-06T02:10:51 to 2026-12-06T02:33:42). Examples: `c0639` (@direct_news_39), `c0632` (@free_echo_32).
   - **Part 3 (Justification)**: Exceeds threshold `creation_burst`=10 read from config/thresholds.json; converges with closed_community, co_amplification, shared_device, sync_windows_24h (score >= alert_score=2).
 
-<details><summary>Sub-threshold graph observations (10)</summary>
-
-- **Signal**: `shared_device` *(source: relate)*
-  - **Part 1 (Relate Path)**: `(:Account {id: "c0647"})-[:USES_DEVICE]->(:Device {id: "dev-0697"})<-[:USES_DEVICE]-(:Account {id: "c0661"})`
-  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0697` (external co-users outside cluster: 0). Examples: `c0647` (@white_noise_02), `c0661` (@clear_murmur_16).
-  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
-- **Signal**: `shared_device` *(source: relate)*
-  - **Part 1 (Relate Path)**: `(:Account {id: "c0648"})-[:USES_DEVICE]->(:Device {id: "dev-0698"})<-[:USES_DEVICE]-(:Account {id: "c0662"})`
-  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0698` (external co-users outside cluster: 0). Examples: `c0648` (@soft_wave_03), `c0662` (@weak_signal_17).
-  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
-- **Signal**: `shared_device` *(source: relate)*
-  - **Part 1 (Relate Path)**: `(:Account {id: "c0649"})-[:USES_DEVICE]->(:Device {id: "dev-0699"})<-[:USES_DEVICE]-(:Account {id: "c0663"})`
-  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0699` (external co-users outside cluster: 0). Examples: `c0649` (@clear_murmur_04), `c0663` (@white_noise_18).
-  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
-- **Signal**: `shared_device` *(source: relate)*
-  - **Part 1 (Relate Path)**: `(:Account {id: "c0650"})-[:USES_DEVICE]->(:Device {id: "dev-0700"})<-[:USES_DEVICE]-(:Account {id: "c0664"})`
-  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0700` (external co-users outside cluster: 0). Examples: `c0650` (@weak_signal_05), `c0664` (@soft_wave_19).
-  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
-- **Signal**: `shared_device` *(source: relate)*
-  - **Part 1 (Relate Path)**: `(:Account {id: "c0652"})-[:USES_DEVICE]->(:Device {id: "dev-0702"})<-[:USES_DEVICE]-(:Account {id: "c0666"})`
-  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0702` (external co-users outside cluster: 0). Examples: `c0652` (@soft_wave_07), `c0666` (@weak_signal_21).
-  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
-- **Signal**: `shared_device` *(source: relate)*
-  - **Part 1 (Relate Path)**: `(:Account {id: "c0653"})-[:USES_DEVICE]->(:Device {id: "dev-0703"})<-[:USES_DEVICE]-(:Account {id: "c0667"})`
-  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0703` (external co-users outside cluster: 0). Examples: `c0653` (@clear_murmur_08), `c0667` (@white_noise_22).
-  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
-- **Signal**: `shared_device` *(source: relate)*
-  - **Part 1 (Relate Path)**: `(:Account {id: "c0654"})-[:USES_DEVICE]->(:Device {id: "dev-0704"})<-[:USES_DEVICE]-(:Account {id: "c0668"})`
-  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0704` (external co-users outside cluster: 0). Examples: `c0654` (@weak_signal_09), `c0668` (@soft_wave_23).
-  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
-- **Signal**: `shared_device` *(source: relate)*
-  - **Part 1 (Relate Path)**: `(:Account {id: "c0656"})-[:USES_DEVICE]->(:Device {id: "dev-0706"})<-[:USES_DEVICE]-(:Account {id: "c0670"})`
-  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0706` (external co-users outside cluster: 0). Examples: `c0656` (@soft_wave_11), `c0670` (@weak_signal_25).
-  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
-- **Signal**: `shared_device` *(source: relate)*
-  - **Part 1 (Relate Path)**: `(:Account {id: "c0657"})-[:USES_DEVICE]->(:Device {id: "dev-0707"})<-[:USES_DEVICE]-(:Account {id: "c0671"})`
-  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0707` (external co-users outside cluster: 0). Examples: `c0657` (@clear_murmur_12), `c0671` (@white_noise_26).
-  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
-- **Signal**: `shared_device` *(source: relate)*
-  - **Part 1 (Relate Path)**: `(:Account {id: "c0658"})-[:USES_DEVICE]->(:Device {id: "dev-0708"})<-[:USES_DEVICE]-(:Account {id: "c0672"})`
-  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0708` (external co-users outside cluster: 0). Examples: `c0658` (@weak_signal_13), `c0672` (@soft_wave_27).
-  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
-
-</details>
-
-<details><summary>Cluster accounts & per-account evidence (68 accounts)</summary>
+<details><summary>Cluster accounts & per-account evidence (45 accounts)</summary>
 
 | Account | Handle | Observed Role | Score | Triggered Signals |
 | --- | --- | --- | ---: | --- |
@@ -156,29 +111,6 @@
 | `c0643` | @flash_info_43 | `amplifier` | 5 | co_amplification, sync_windows_24h, shared_device, creation_burst, closed_community |
 | `c0644` | @free_echo_44 | `amplifier` | 5 | co_amplification, sync_windows_24h, shared_device, creation_burst, closed_community |
 | `c0645` | @direct_news_45 | `amplifier` | 5 | co_amplification, sync_windows_24h, shared_device, creation_burst, closed_community |
-| `c0657` | @clear_murmur_12 | `amplifier` | 4 | co_amplification, sync_windows_24h, creation_burst, closed_community |
-| `c0650` | @weak_signal_05 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
-| `c0652` | @soft_wave_07 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
-| `c0653` | @clear_murmur_08 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
-| `c0654` | @weak_signal_09 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
-| `c0656` | @soft_wave_11 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
-| `c0658` | @weak_signal_13 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
-| `c0659` | @white_noise_14 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
-| `c0660` | @soft_wave_15 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
-| `c0661` | @clear_murmur_16 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
-| `c0664` | @soft_wave_19 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
-| `c0667` | @white_noise_22 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
-| `c0668` | @soft_wave_23 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
-| `c0647` | @white_noise_02 | `source` | 2 | co_amplification, closed_community |
-| `c0648` | @soft_wave_03 | `amplifier` | 2 | co_amplification, closed_community |
-| `c0649` | @clear_murmur_04 | `amplifier` | 2 | co_amplification, closed_community |
-| `c0662` | @weak_signal_17 | `amplifier` | 2 | co_amplification, closed_community |
-| `c0663` | @white_noise_18 | `amplifier` | 2 | co_amplification, closed_community |
-| `c0665` | @clear_murmur_20 | `amplifier` | 2 | co_amplification, closed_community |
-| `c0666` | @weak_signal_21 | `amplifier` | 2 | co_amplification, closed_community |
-| `c0670` | @weak_signal_25 | `amplifier` | 2 | co_amplification, closed_community |
-| `c0671` | @white_noise_26 | `amplifier` | 2 | co_amplification, closed_community |
-| `c0672` | @soft_wave_27 | `amplifier` | 2 | co_amplification, closed_community |
 
 #### Per-Account Evidence Details
 
@@ -227,6 +159,101 @@
 - `c0643` (@flash_info_43) — score `5` : `co_amplification=66`; `sync_windows_24h=13`; `creation_burst=46`; `shared_device=11`; `closed_community=0.6060606060606061`
 - `c0644` (@free_echo_44) — score `5` : `co_amplification=66`; `sync_windows_24h=14`; `creation_burst=46`; `shared_device=11`; `closed_community=0.6388888888888888`
 - `c0645` (@direct_news_45) — score `5` : `co_amplification=66`; `sync_windows_24h=14`; `creation_burst=46`; `shared_device=10`; `closed_community=0.7948717948717948`
+
+</details>
+
+### Cluster `stealth_cell` — 23 accounts
+
+#### Structured Proofs (3-Part Format)
+
+- **Signal**: `co_amplification` *(source: relate)*
+  - **Part 1 (Relate Path)**: `(:Account {id: "c0646"})-[:POSTED]->(:Post {id: "p01527"})<-[:SHARED {ts: "2026-12-07T00:05:51"}]-(:Account {id: "c0663"}) ; (:Post {id: "p01527"})-[:CONTAINS]->(:Link {url: "https://alert-info-24.example.net/exclusive-file-01"})`
+  - **Part 2 (Metrics & Facts)**: 9 post(s) amplified by the cluster; on `p01527` (link `https://alert-info-24.example.net/exclusive-file-01`, hashtag `#greenfile`), 23 cluster accounts shared within 12708 s (median inter-share delta: 612.5 s). Examples: `c0663` (2026-12-07T00:05:51), `c0662` (2026-12-07T03:37:39).
+  - **Part 3 (Justification)**: Relate measurement compared against `co_amplification`=3 and `sync_windows_24h`=3 (config/thresholds.json); converges with closed_community, creation_burst, sync_windows_24h (score >= alert_score=2).
+- **Signal**: `closed_community` *(source: relate)*
+  - **Part 1 (Relate Path)**: `(:Account {id: "c0647"})-[:FOLLOWS]->(:Account {id: "c0649"})`
+  - **Part 2 (Metrics & Facts)**: 284 internal `FOLLOWS` edges / 423 outgoing (internal ratio: 67.14%, internal density: 56.13%, external edges: 139). Examples: `c0647` -> `c0649`, `c0647` -> `c0652`.
+  - **Part 3 (Justification)**: Exceeds threshold `closed_community`=0.3 read from config/thresholds.json; converges with co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
+
+<details><summary>Sub-threshold graph observations (11)</summary>
+
+- **Signal**: `shared_device` *(source: relate)*
+  - **Part 1 (Relate Path)**: `(:Account {id: "c0647"})-[:USES_DEVICE]->(:Device {id: "dev-0697"})<-[:USES_DEVICE]-(:Account {id: "c0661"})`
+  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0697` (external co-users outside cluster: 0). Examples: `c0647` (@white_noise_02), `c0661` (@clear_murmur_16).
+  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
+- **Signal**: `shared_device` *(source: relate)*
+  - **Part 1 (Relate Path)**: `(:Account {id: "c0648"})-[:USES_DEVICE]->(:Device {id: "dev-0698"})<-[:USES_DEVICE]-(:Account {id: "c0662"})`
+  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0698` (external co-users outside cluster: 0). Examples: `c0648` (@soft_wave_03), `c0662` (@weak_signal_17).
+  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
+- **Signal**: `shared_device` *(source: relate)*
+  - **Part 1 (Relate Path)**: `(:Account {id: "c0649"})-[:USES_DEVICE]->(:Device {id: "dev-0699"})<-[:USES_DEVICE]-(:Account {id: "c0663"})`
+  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0699` (external co-users outside cluster: 0). Examples: `c0649` (@clear_murmur_04), `c0663` (@white_noise_18).
+  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
+- **Signal**: `shared_device` *(source: relate)*
+  - **Part 1 (Relate Path)**: `(:Account {id: "c0650"})-[:USES_DEVICE]->(:Device {id: "dev-0700"})<-[:USES_DEVICE]-(:Account {id: "c0664"})`
+  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0700` (external co-users outside cluster: 0). Examples: `c0650` (@weak_signal_05), `c0664` (@soft_wave_19).
+  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
+- **Signal**: `shared_device` *(source: relate)*
+  - **Part 1 (Relate Path)**: `(:Account {id: "c0652"})-[:USES_DEVICE]->(:Device {id: "dev-0702"})<-[:USES_DEVICE]-(:Account {id: "c0666"})`
+  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0702` (external co-users outside cluster: 0). Examples: `c0652` (@soft_wave_07), `c0666` (@weak_signal_21).
+  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
+- **Signal**: `shared_device` *(source: relate)*
+  - **Part 1 (Relate Path)**: `(:Account {id: "c0653"})-[:USES_DEVICE]->(:Device {id: "dev-0703"})<-[:USES_DEVICE]-(:Account {id: "c0667"})`
+  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0703` (external co-users outside cluster: 0). Examples: `c0653` (@clear_murmur_08), `c0667` (@white_noise_22).
+  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
+- **Signal**: `shared_device` *(source: relate)*
+  - **Part 1 (Relate Path)**: `(:Account {id: "c0654"})-[:USES_DEVICE]->(:Device {id: "dev-0704"})<-[:USES_DEVICE]-(:Account {id: "c0668"})`
+  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0704` (external co-users outside cluster: 0). Examples: `c0654` (@weak_signal_09), `c0668` (@soft_wave_23).
+  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
+- **Signal**: `shared_device` *(source: relate)*
+  - **Part 1 (Relate Path)**: `(:Account {id: "c0656"})-[:USES_DEVICE]->(:Device {id: "dev-0706"})<-[:USES_DEVICE]-(:Account {id: "c0670"})`
+  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0706` (external co-users outside cluster: 0). Examples: `c0656` (@soft_wave_11), `c0670` (@weak_signal_25).
+  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
+- **Signal**: `shared_device` *(source: relate)*
+  - **Part 1 (Relate Path)**: `(:Account {id: "c0657"})-[:USES_DEVICE]->(:Device {id: "dev-0707"})<-[:USES_DEVICE]-(:Account {id: "c0671"})`
+  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0707` (external co-users outside cluster: 0). Examples: `c0657` (@clear_murmur_12), `c0671` (@white_noise_26).
+  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
+- **Signal**: `shared_device` *(source: relate)*
+  - **Part 1 (Relate Path)**: `(:Account {id: "c0658"})-[:USES_DEVICE]->(:Device {id: "dev-0708"})<-[:USES_DEVICE]-(:Account {id: "c0672"})`
+  - **Part 2 (Metrics & Facts)**: 2 cluster accounts share `dev-0708` (external co-users outside cluster: 0). Examples: `c0658` (@weak_signal_13), `c0672` (@soft_wave_27).
+  - **Part 3 (Justification)**: Below threshold `shared_device`=3 read from config/thresholds.json; converges with closed_community, co_amplification, creation_burst, sync_windows_24h (score >= alert_score=2).
+- **Signal**: `creation_burst` *(source: relate)*
+  - **Part 1 (Relate Path)**: `(:Account {id: "c0647", created_at: "2026-11-24T03:11:02"}) .. (:Account {id: "c0657", created_at: "2026-12-05T20:37:26"})`
+  - **Part 2 (Metrics & Facts)**: 6/23 cluster accounts created within a 24h window (total span: 1013184 s / 16886.4 min, from 2026-11-29T01:40:59 to 2026-11-29T23:04:39). Examples: `c0647` (@white_noise_02), `c0657` (@clear_murmur_12).
+  - **Part 3 (Justification)**: Below threshold `creation_burst`=10 (observed peak: 6 creations within 24h) read from config/thresholds.json; converges with closed_community, co_amplification, sync_windows_24h (score >= alert_score=2).
+
+</details>
+
+<details><summary>Cluster accounts & per-account evidence (23 accounts)</summary>
+
+| Account | Handle | Observed Role | Score | Triggered Signals |
+| --- | --- | --- | ---: | --- |
+| `c0657` | @clear_murmur_12 | `amplifier` | 4 | co_amplification, sync_windows_24h, creation_burst, closed_community |
+| `c0650` | @weak_signal_05 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
+| `c0652` | @soft_wave_07 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
+| `c0653` | @clear_murmur_08 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
+| `c0654` | @weak_signal_09 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
+| `c0656` | @soft_wave_11 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
+| `c0658` | @weak_signal_13 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
+| `c0659` | @white_noise_14 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
+| `c0660` | @soft_wave_15 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
+| `c0661` | @clear_murmur_16 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
+| `c0664` | @soft_wave_19 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
+| `c0667` | @white_noise_22 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
+| `c0668` | @soft_wave_23 | `amplifier` | 3 | co_amplification, sync_windows_24h, closed_community |
+| `c0647` | @white_noise_02 | `source` | 2 | co_amplification, closed_community |
+| `c0648` | @soft_wave_03 | `amplifier` | 2 | co_amplification, closed_community |
+| `c0649` | @clear_murmur_04 | `amplifier` | 2 | co_amplification, closed_community |
+| `c0662` | @weak_signal_17 | `amplifier` | 2 | co_amplification, closed_community |
+| `c0663` | @white_noise_18 | `amplifier` | 2 | co_amplification, closed_community |
+| `c0665` | @clear_murmur_20 | `amplifier` | 2 | co_amplification, closed_community |
+| `c0666` | @weak_signal_21 | `amplifier` | 2 | co_amplification, closed_community |
+| `c0670` | @weak_signal_25 | `amplifier` | 2 | co_amplification, closed_community |
+| `c0671` | @white_noise_26 | `amplifier` | 2 | co_amplification, closed_community |
+| `c0672` | @soft_wave_27 | `amplifier` | 2 | co_amplification, closed_community |
+
+#### Per-Account Evidence Details
+
 - `c0657` (@clear_murmur_12) — score `4` : `co_amplification=66`; `sync_windows_24h=4`; `creation_burst=47`; `closed_community=0.47058823529411764`
 - `c0650` (@weak_signal_05) — score `3` : `co_amplification=66`; `sync_windows_24h=3`; `closed_community=0.5263157894736842`
 - `c0652` (@soft_wave_07) — score `3` : `co_amplification=66`; `sync_windows_24h=3`; `closed_community=0.3333333333333333`
@@ -252,3 +279,15 @@
 - `c0672` (@soft_wave_27) — score `2` : `co_amplification=66`; `closed_community=0.5833333333333334`
 
 </details>
+
+## Cross-Cell Bridges & Movement Structure
+
+Discovered purely from Relate graph topology (shared devices, reciprocal `FOLLOWS`, and shared `Link` targets — never `ground_truth.json`).
+
+### `core_cell` ↔ `stealth_cell`
+
+- **Cross-cell `FOLLOWS` bridges**: 2 (2 mutual)
+  - `(:Account {id: "c0602", handle: "@free_echo_02"})<-[:FOLLOWS]->(:Account {id: "c0647", handle: "@white_noise_02"})`
+  - `(:Account {id: "c0603", handle: "@direct_news_03"})<-[:FOLLOWS]->(:Account {id: "c0648", handle: "@soft_wave_03"})`
+- **Shared campaign links**: 2 (`https://alert-info-24.example.net/exclusive-file-01`, `https://alert-info-24.example.net/shocking-revelations-02`)
+- **Shared devices across cells**: 0 (operational compartmentalization confirmed)

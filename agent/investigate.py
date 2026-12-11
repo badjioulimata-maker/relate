@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from agent.adapter import load_signals, load_thresholds, load_verdicts
+from agent.cluster_discovery import discover_graph_clusters
 from agent.graph_client import RelateGraphClient
 from agent.llm_client import (
     LLMClientError,
@@ -35,6 +36,7 @@ from agent.llm_client import (
 from agent.models import AccountVerdict, ProofItem, SignalRecord, Thresholds
 from agent.setup_wizard import REPO_ROOT, is_interactive_stdin, load_dotenv, run_setup_wizard
 from agent.tools import TOOL_REGISTRY, run_tool
+from agent.verifier import GroundingReport, verify_llm_narrative
 
 _SYSTEM_PROMPT = (
     "You are a forensic graph investigator analyzing suspected coordinated accounts "
@@ -261,6 +263,11 @@ def investigate_cluster_llm(
         proofs.extend(tool_outputs[tool_name].get("proofs", []))
 
     roles: dict[str, str] = tool_outputs.get("inspect_cluster_propagation", {}).get("roles", {})
+    grounding: GroundingReport | None = (
+        verify_llm_narrative(llm_narrative, members, tool_outputs)
+        if llm_narrative
+        else None
+    )
     return {
         "cluster_id": cluster_id,
         "members": sorted(members, key=lambda m: (-m.score, m.account_id)),
@@ -268,6 +275,7 @@ def investigate_cluster_llm(
         "tool_outputs": tool_outputs,
         "proofs": proofs,
         "llm_narrative": llm_narrative,
+        "grounding": grounding,
         "tool_calls_made": tool_calls_made,
     }
 
@@ -299,6 +307,7 @@ def format_terminal_summary(
     unavailable_reason: str | None,
     mode_used: str,
     out_path: str | Path,
+    cross_cell_bridges: list[dict[str, Any]] | None = None,
 ) -> str:
     """Render a clean, plain-text terminal summary with no Markdown markers (#, **, `)."""
     bar = "=" * 72
@@ -333,6 +342,9 @@ def format_terminal_summary(
         if report.get("llm_narrative"):
             calls = ", ".join(report.get("tool_calls_made") or [])
             lines.append(f"LLM Synthesis (tools: {calls}):")
+            grounding = report.get("grounding")
+            if grounding is not None:
+                lines.append(f"  Grounding: {grounding.badge}")
             wrapped = textwrap.fill(
                 _strip_md(report["llm_narrative"]),
                 width=70,
@@ -351,6 +363,26 @@ def format_terminal_summary(
             lines.append(f"  (+ {len(primary_proofs) - 6} additional above-threshold proof(s) in report)")
         if below_count > 0:
             lines.append(f"  (+ {below_count} sub-threshold observation(s) archived in report)")
+
+    if cross_cell_bridges:
+        lines.append("")
+        lines.append("CROSS-CELL BRIDGES (DISCOVERED IN RELATE)")
+        lines.append(sub)
+        for br in cross_cell_bridges:
+            pair = f"{br['left_cell']} <-> {br['right_cell']}"
+            f_bridges = br.get("follow_bridges") or []
+            s_links = br.get("shared_links") or []
+            s_devs = br.get("shared_devices") or []
+            lines.append(
+                f"  {pair}: {len(f_bridges)} FOLLOWS bridge(s), "
+                f"{len(s_links)} shared campaign link(s), {len(s_devs)} shared device(s)"
+            )
+            for fb in f_bridges[:4]:
+                rel = "<-[:FOLLOWS]->" if fb.get("is_mutual") else "-[:FOLLOWS]->"
+                lines.append(
+                    f"    Bridge: {fb['left_id']} ({fb['left_handle']}) {rel} "
+                    f"{fb['right_id']} ({fb['right_handle']})"
+                )
 
     lines.append("")
     lines.append(f"Full Markdown report written to: {out_path}")
@@ -403,6 +435,7 @@ def render_report(
     unavailable_reason: str | None,
     mode_used: str,
     warnings_list: list[str],
+    cross_cell_bridges: list[dict[str, Any]] | None = None,
 ) -> str:
     """Render the complete Markdown investigation report."""
     coordinated = [v for v in verdicts if v.is_coordinated]
@@ -463,6 +496,10 @@ def render_report(
             if calls:
                 lines.append(f"*Relate tools invoked by agent:* `{calls}`")
                 lines.append("")
+            grounding = report.get("grounding")
+            if grounding is not None:
+                lines.append(f"*Grounding check:* `{grounding.badge}`")
+                lines.append("")
             lines.append(report["llm_narrative"])
             lines.append("")
 
@@ -508,6 +545,40 @@ def render_report(
         lines.append("</details>")
         lines.append("")
 
+    if cross_cell_bridges:
+        lines.append("## Cross-Cell Bridges & Movement Structure")
+        lines.append("")
+        lines.append(
+            "Discovered purely from Relate graph topology (shared devices, reciprocal `FOLLOWS`, "
+            "and shared `Link` targets — never `ground_truth.json`)."
+        )
+        lines.append("")
+        for br in cross_cell_bridges:
+            lines.append(f"### `{br['left_cell']}` ↔ `{br['right_cell']}`")
+            lines.append("")
+            f_bridges = br.get("follow_bridges") or []
+            s_links = br.get("shared_links") or []
+            s_devs = br.get("shared_devices") or []
+            lines.append(
+                f"- **Cross-cell `FOLLOWS` bridges**: {len(f_bridges)} "
+                f"({sum(1 for x in f_bridges if x.get('is_mutual'))} mutual)"
+            )
+            for fb in f_bridges:
+                arrow = "<-[:FOLLOWS]->" if fb.get("is_mutual") else "-[:FOLLOWS]->"
+                lines.append(
+                    f"  - `(:Account {{id: \"{fb['left_id']}\", handle: \"{fb['left_handle']}\"}})"
+                    f"{arrow}(:Account {{id: \"{fb['right_id']}\", handle: \"{fb['right_handle']}\"}})`"
+                )
+            lines.append(
+                f"- **Shared campaign links**: {len(s_links)}"
+                + (f" ({', '.join(f'`{u}`' for u in s_links)})" if s_links else "")
+            )
+            lines.append(
+                f"- **Shared devices across cells**: {len(s_devs)} "
+                + ("(operational compartmentalization confirmed)" if not s_devs else ", ".join(s_devs))
+            )
+            lines.append("")
+
     return "\n".join(lines)
 
 
@@ -538,9 +609,13 @@ def run_investigation(
         signals_by_account[sig.account_id].append(sig)
 
     clusters: dict[str, list[AccountVerdict]] = defaultdict(list)
+    unassigned_coordinated: list[AccountVerdict] = []
     for v in verdicts:
         if v.is_coordinated:
-            clusters[v.cluster or "detected"].append(v)
+            if v.cluster:
+                clusters[v.cluster].append(v)
+            else:
+                unassigned_coordinated.append(v)
 
     active_llm: OpenAICompatibleClient | None = None
     mode_used = "deterministic"
@@ -576,9 +651,18 @@ def run_investigation(
                     mode_used = "deterministic (fallback from llm)"
 
     reports: list[dict[str, Any]] = []
+    cross_cell_bridges: list[dict[str, Any]] = []
     with RelateGraphClient(db_path) as client:
         graph_available = client.available
         unavailable_reason = client.unavailable_reason
+        if unassigned_coordinated:
+            discovered_cells, cross_cell_bridges = discover_graph_clusters(
+                client=client,
+                unassigned_members=unassigned_coordinated,
+                thresholds=thresholds,
+            )
+            for cid, members in discovered_cells.items():
+                clusters[cid].extend(members)
         for cluster_id in sorted(clusters):
             if active_llm is not None:
                 try:
@@ -624,6 +708,7 @@ def run_investigation(
         unavailable_reason=unavailable_reason,
         mode_used=mode_used,
         warnings_list=warnings_list,
+        cross_cell_bridges=cross_cell_bridges,
     )
     out_file = Path(out_path)
     out_file.parent.mkdir(parents=True, exist_ok=True)
@@ -639,6 +724,7 @@ def run_investigation(
                 unavailable_reason=unavailable_reason,
                 mode_used=mode_used,
                 out_path=out_file,
+                cross_cell_bridges=cross_cell_bridges,
             )
         )
     return report
