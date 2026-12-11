@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from agent.adapter import load_signals, load_thresholds, load_verdicts
+from agent.cli_ui import Style, box_header, section_rule
 from agent.cluster_discovery import discover_graph_clusters
 from agent.graph_client import RelateGraphClient
 from agent.llm_client import (
@@ -308,25 +309,36 @@ def format_terminal_summary(
     mode_used: str,
     out_path: str | Path,
     cross_cell_bridges: list[dict[str, Any]] | None = None,
+    color: bool | None = None,
 ) -> str:
-    """Render a clean, plain-text terminal summary with no Markdown markers (#, **, `)."""
-    bar = "=" * 72
-    sub = "-" * 72
+    """Render a visually polished CLI summary with Unicode boxes, colors, and zero Markdown noise."""
+    st = Style(enabled=color)
     coordinated = [v for v in verdicts if v.is_coordinated]
-    db_status = "read-only" if graph_available else f"degraded: {unavailable_reason}"
-    lines = [
-        bar,
-        "RELATE INVESTIGATION SUMMARY",
-        bar,
-        f"Mode:       {mode_used}",
-        f"Database:   {db_path or 'not provided'} ({db_status})",
-        f"Accounts:   {len(coordinated)} coordinated flagged / {len(verdicts)} evaluated "
-        f"({len(cluster_reports)} cluster(s))",
-        f"Thresholds: alert_score>={thresholds.alert_score} | "
-        f"co_amp>={thresholds.co_amplification} | sync>={thresholds.sync_windows_24h} | "
-        f"device>={thresholds.shared_device} | burst>={thresholds.creation_burst} | "
-        f"community>={thresholds.closed_community}",
-    ]
+    db_badge = (
+        st.green("● read-only")
+        if graph_available
+        else st.yellow(f"▲ degraded: {unavailable_reason}")
+    )
+    lines: list[str] = [""]
+    lines.extend(
+        box_header(
+            "RELATE GRAPH INVESTIGATION",
+            "The Fake Spontaneous Movement · Bounded 4-Tool Forensic Dossier",
+            style=st,
+        )
+    )
+    lines.extend(
+        [
+            f"  {st.dim('Mode')}        {st.bold(mode_used)}",
+            f"  {st.dim('Store')}       {db_path or 'not provided'}  {db_badge}",
+            f"  {st.dim('Flagged')}     {st.red(str(len(coordinated)))} coordinated / {len(verdicts)} evaluated "
+            f"({len(cluster_reports)} cell{'s' if len(cluster_reports) != 1 else ''})",
+            f"  {st.dim('Thresholds')}  "
+            f"alert>={thresholds.alert_score} · co_amp>={thresholds.co_amplification} · "
+            f"sync>={thresholds.sync_windows_24h} · device>={thresholds.shared_device} · "
+            f"burst>={thresholds.creation_burst} · comm>={thresholds.closed_community}",
+        ]
+    )
 
     for report in cluster_reports:
         cid = report["cluster_id"]
@@ -334,17 +346,25 @@ def format_terminal_summary(
         proofs: list[ProofItem] = report["proofs"]
         primary_proofs = [p for p in proofs if not _is_below_threshold_proof(p)] or proofs
         below_count = len(proofs) - len(primary_proofs)
+        scores = sorted({m.score for m in members})
+        score_span = f"{scores[0]}/5" if len(scores) == 1 else f"{scores[0]}–{scores[-1]}/5"
 
         lines.append("")
-        lines.append(f"CLUSTER: {cid} ({len(members)} accounts)")
-        lines.append(sub)
+        lines.append(section_rule(f"{cid.upper()} · {len(members)} accounts (score {score_span})", style=st, accent="red"))
 
         if report.get("llm_narrative"):
             calls = ", ".join(report.get("tool_calls_made") or [])
-            lines.append(f"LLM Synthesis (tools: {calls}):")
+            lines.append(f"  {st.bold('LLM Synthesis')}  {st.dim(f'(tools: {calls})')}")
             grounding = report.get("grounding")
             if grounding is not None:
-                lines.append(f"  Grounding: {grounding.badge}")
+                badge_styled = (
+                    st.green(f"✓ {grounding.badge}")
+                    if grounding.status == "VERIFIED"
+                    else st.red(f"✗ {grounding.badge}")
+                    if grounding.status == "UNVERIFIED_CLAIMS"
+                    else st.dim(grounding.badge)
+                )
+                lines.append(f"  {badge_styled}")
             wrapped = textwrap.fill(
                 _strip_md(report["llm_narrative"]),
                 width=70,
@@ -354,39 +374,51 @@ def format_terminal_summary(
             lines.append(wrapped)
             lines.append("")
 
-        lines.append("Key Relate Proofs:")
-        for p in primary_proofs[:6]:
+        for p in primary_proofs[:5]:
             fact = _strip_md(p.metrics_and_facts)
-            lines.append(f"  [{p.signal}] {fact}")
-            lines.append(f"    Path: {p.graph_path}")
-        if len(primary_proofs) > 6:
-            lines.append(f"  (+ {len(primary_proofs) - 6} additional above-threshold proof(s) in report)")
+            tag = st.yellow(f"[{p.signal}]")
+            wrapped_fact = textwrap.fill(
+                fact,
+                width=70,
+                initial_indent=f"  {tag} ",
+                subsequent_indent="    ",
+            )
+            lines.append(wrapped_fact)
+            lines.append(f"    {st.dim('Path:')} {st.cyan(p.graph_path)}")
+        if len(primary_proofs) > 5:
+            lines.append(st.dim(f"  + {len(primary_proofs) - 5} additional proof(s) in {out_path}"))
         if below_count > 0:
-            lines.append(f"  (+ {below_count} sub-threshold observation(s) archived in report)")
+            lines.append(st.dim(f"  + {below_count} sub-threshold observation(s) archived in {out_path}"))
 
     if cross_cell_bridges:
         lines.append("")
-        lines.append("CROSS-CELL BRIDGES (DISCOVERED IN RELATE)")
-        lines.append(sub)
+        lines.append(section_rule("CROSS-CELL BRIDGES (DISCOVERED IN RELATE)", style=st, accent="cyan"))
         for br in cross_cell_bridges:
-            pair = f"{br['left_cell']} <-> {br['right_cell']}"
+            pair = f"{br['left_cell']} ⇄ {br['right_cell']}"
             f_bridges = br.get("follow_bridges") or []
             s_links = br.get("shared_links") or []
             s_devs = br.get("shared_devices") or []
+            dev_note = st.green("0 shared devices") if not s_devs else st.red(f"{len(s_devs)} shared devices")
             lines.append(
-                f"  {pair}: {len(f_bridges)} FOLLOWS bridge(s), "
-                f"{len(s_links)} shared campaign link(s), {len(s_devs)} shared device(s)"
+                f"  {st.bold(pair)}  ·  {st.yellow(f'{len(f_bridges)} mutual FOLLOWS bridges')}  ·  "
+                f"{len(s_links)} shared links  ·  {dev_note}"
             )
             for fb in f_bridges[:4]:
-                rel = "<-[:FOLLOWS]->" if fb.get("is_mutual") else "-[:FOLLOWS]->"
+                arrow = "⇄" if fb.get("is_mutual") else "→"
+                lh = f"({fb['left_handle']})"
+                rh = f"({fb['right_handle']})"
                 lines.append(
-                    f"    Bridge: {fb['left_id']} ({fb['left_handle']}) {rel} "
-                    f"{fb['right_id']} ({fb['right_handle']})"
+                    f"    {st.cyan(fb['left_id'])} {st.dim(lh)} "
+                    f"{st.yellow(arrow)} "
+                    f"{st.cyan(fb['right_id'])} {st.dim(rh)}"
                 )
+            for url in s_links[:3]:
+                lines.append(f"    {st.dim('Link:')} {url}")
 
     lines.append("")
-    lines.append(f"Full Markdown report written to: {out_path}")
-    lines.append(bar)
+    lines.append(st.dim("─" * 74))
+    lines.append(f"  {st.green('✓')} Full Markdown dossier saved to {st.bold(str(out_path))}")
+    lines.append("")
     return "\n".join(lines)
 
 

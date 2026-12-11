@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from agent.adapter import load_ground_truth, load_signals, load_thresholds, load_verdicts
+from agent.cli_ui import Style, box_header, progress_bar, section_rule
 from agent.models import TruthRecord
 
 
@@ -159,6 +160,73 @@ def format_comparison_table(result: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def format_terminal_benchmark(result: dict[str, Any], *, color: bool | None = None) -> str:
+    """Render a clean visual terminal benchmark with progress bars and aligned Unicode table."""
+    st = Style(enabled=color)
+    multi = result["multi_signal"]
+    naive = result["naive_single_signal"]
+    naive_sig = result["naive_signal"]
+
+    lines: list[str] = [""]
+    lines.extend(
+        box_header(
+            "RELATE MULTI-SIGNAL BENCHMARK",
+            f"{result['total_accounts']} accounts "
+            f"({result['coordinated_total']} coordinated · {multi['decoy_total']} decoys) · "
+            f"alert_score >= {result['alert_score']}",
+            style=st,
+        )
+    )
+
+    if result["has_decoys"]:
+        lines.append("")
+        lines.append(section_rule("INNOCENT DECOYS FALSELY FLAGGED (DECOY FPR)", style=st, accent="red"))
+        n_bar = progress_bar(naive["decoy_fpr"], color="red", style=st)
+        m_bar = progress_bar(multi["decoy_fpr"], color="green", style=st)
+        n_txt = f"{naive['decoy_fp']}/{naive['decoy_total']} ({_pct(naive['decoy_fpr'])})"
+        m_txt = f"{multi['decoy_fp']}/{multi['decoy_total']} ({_pct(multi['decoy_fpr'])})"
+        lines.append(f"  {'Naive (' + naive_sig + ')':<24}  {n_bar}  {st.red(n_txt)}")
+        lines.append(f"  {'Relate Multi-Signal':<24}  {m_bar}  {st.green(m_txt + ' ✓')}")
+    else:
+        lines.append("")
+        lines.append(section_rule("GLOBAL FALSE POSITIVE RATE (FPR)", style=st, accent="red"))
+        n_bar = progress_bar(naive["global_fpr"], color="red", style=st)
+        m_bar = progress_bar(multi["global_fpr"], color="green", style=st)
+        n_fpr = f"{naive['fp']}/{naive['non_coord_total']} ({_pct(naive['global_fpr'])})"
+        m_fpr = f"{multi['fp']}/{multi['non_coord_total']} ({_pct(multi['global_fpr'])})"
+        lines.append(f"  {'Naive (' + naive_sig + ')':<24}  {n_bar}  {st.red(n_fpr)}")
+        lines.append(f"  {'Relate Multi-Signal':<24}  {m_bar}  {st.green(m_fpr)}")
+
+    lines.append("")
+    lines.append(section_rule("DETECTION METRICS (NO ACCURACY)", style=st, accent="cyan"))
+    h_metric = f"{'Metric':<30}"
+    h_naive = f"{'Naive':>12}"
+    h_multi = f"{'Relate Multi-Signal':>20}"
+    lines.append(f"  {st.dim(h_metric)}  {st.dim(h_naive)}   {st.dim(h_multi)}")
+    lines.append("  " + st.dim("─" * 68))
+
+    rows = [
+        ("Precision", _pct(naive["precision"]), _pct(multi["precision"]), True),
+        ("Recall", _pct(naive["recall"]), _pct(multi["recall"]), True),
+        ("F1 Score", _pct(naive["f1"]), _pct(multi["f1"]), True),
+        ("True Positives (TP)", str(naive["tp"]), str(multi["tp"]), False),
+        ("False Positives (FP)", str(naive["fp"]), str(multi["fp"]), True),
+        ("False Negatives (FN)", str(naive["fn"]), str(multi["fn"]), False),
+    ]
+    for label, nv, mv, highlight in rows:
+        mv_fmt = st.green(f"{mv:>20}") if highlight else st.bold(f"{mv:>20}")
+        lines.append(f"  {label:<30}  {nv:>12}   {mv_fmt}")
+
+    if result["warnings"]:
+        lines.append("")
+        lines.append(st.yellow("  Warnings:"))
+        for w in result["warnings"]:
+            lines.append(f"    - {w}")
+
+    lines.append("")
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=(
@@ -205,7 +273,7 @@ def main(argv: list[str] | None = None) -> int:
         thresholds_path=args.thresholds,
         naive_signal=args.naive_signal,
     )
-    print(format_comparison_table(result))
+    print(format_terminal_benchmark(result))
 
     if args.json_out:
         out_path = Path(args.json_out)

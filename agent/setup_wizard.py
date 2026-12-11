@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from agent.cli_ui import Style, box_header
 from agent.llm_client import (
     DEFAULT_GEMINI_BASE_URL,
     DEFAULT_GEMINI_MODEL,
@@ -151,14 +152,21 @@ def run_setup_wizard(
     """Run an interactive CLI wizard to configure an LLM provider without printing secrets."""
     target_env = Path(env_path) if env_path is not None else (REPO_ROOT / ".env")
 
+    st = Style()
     output_fn("")
-    output_fn("No LLM provider configured. Select a provider for this Relate investigation:")
+    for line in box_header(
+        "LLM AGENT SETUP",
+        "Keys are read via getpass (hidden), never logged, and ignored by Git",
+        style=st,
+    ):
+        output_fn(line)
     output_fn("  1. Google Gemini")
     output_fn("  2. OpenAI")
     output_fn("  3. Groq")
     output_fn("  4. Other OpenAI-compatible endpoint")
     output_fn("  5. Local Ollama (no API key required)")
     output_fn("  0. Continue in offline deterministic mode")
+    output_fn("")
 
     try:
         choice = input_fn("Provider [1-5, or 0 for deterministic]: ").strip()
