@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate signals.jsonl + verdicts.json from the 5 Cypher queries.
 
-Role 3 (mamann / Oulimata) - I2 "The Fake Spontaneous Movement".
+Role 3 (mamann / Oulimata) - I2 "TrendBuster".
 English renaming update - 10 Dec 2026.
 
 Usage (from the repo root):

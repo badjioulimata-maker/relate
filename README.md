@@ -1,6 +1,6 @@
 # relate
 
-**The Fake Spontaneous Movement**: detecting hidden online coordination.
+**TrendBuster**: detecting hidden online coordination.
 
 An investigation agent that models a social network as a graph in
 Relate (Neo4j) and exposes artificial amplification campaigns:

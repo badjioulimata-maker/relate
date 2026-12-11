@@ -323,7 +323,7 @@ def format_terminal_summary(
     lines.extend(
         box_header(
             "RELATE GRAPH INVESTIGATION",
-            "The Fake Spontaneous Movement · Bounded 4-Tool Forensic Dossier",
+            "TrendBuster · Bounded 4-Tool Forensic Dossier",
             style=st,
         )
     )

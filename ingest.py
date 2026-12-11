@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ingestion — The Fake Spontaneous Movement (DMK's role).
+"""Ingestion — TrendBuster (DMK's role).
 
 Reads the JSON corpus produced by the generator (Madix) in data/corpus/
 (one file per entity type, contracts frozen 8 Dec 2026) and builds the
