@@ -9,6 +9,8 @@ at the same time, in the same way.
 
 > In a table, they are 300 normal accounts; in a graph, they are a single hand.
 
+**Architecture at a glance:** deterministic multi-signal detection directly on the Relate graph guarantees 100% reproducibility, paired with an investigative LLM agent bounded to 4 read-only Cypher tools to assemble 3-part graph proofs and produce the final dossier.
+
 ## How we use Relate, and why
 
 Relate is an **embedded** graph database: it runs as a library inside
@@ -23,10 +25,27 @@ synchronisation, shared devices, closed community. That is exactly
 what a graph database is built to reveal — 5 Cypher queries, one
 per signal, traversing 2 to 4 hops.
 
-## Run in one command
+## Reproduce
+
+Clone the repository and run the full pipeline — you will obtain the exact same numbers down to the last account:
+
+- **Committed persistent graph store**: `data/fake-movement.rl` (Relate 1.4.0, never `:memory:`).
+- **Fixed deterministic seed**: `20261212` in `generator/generate.py`.
+- **Externalized thresholds**: `config/thresholds.json` (never hardcoded in the agent or benchmark).
 
 ```bash
+git clone https://github.com/badjioulimata-maker/relate.git
+cd relate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+
+# One command: run investigative agent + deterministic benchmark on the committed 733-account store
+./run.sh
+```
+
+To rebuild every artifact from scratch (corpus ingestion → 5-signal Cypher engine → agent + benchmark):
+
+```bash
 python ingest.py --corpus data/corpus --out data/fake-movement.rl --verify
 python generate_signals.py
 ./run.sh
@@ -57,7 +76,7 @@ Verified on the frozen bridge corpus (733 accounts, clean-clone tested):
 | F1 | 81.9% | **96.5%** |
 | True Positives (TP) / False Positives (FP) / False Negatives (FN) | 68 / 25 / 5 | 68 / 0 / 5 |
 
-- **Tests**: 13/13 pass (`unittest` and `pytest`, verified from a fresh clean clone).
+- **Tests**: 18/18 pass (`unittest` and `pytest`, verified from a fresh clean clone).
 - **Showcase site (`site/`)**: static 8-scene 3D montage in English (`site/index.html`, Three.js + D3) covering the 733-account corpus and 5-signal benchmark (`python3 -m http.server 8080 --directory site`).
 
 Still pending: demo video and Devpost submission.
@@ -100,23 +119,60 @@ The agent ([agent/investigate.py](agent/investigate.py)) reads `verdicts.json`, 
 
 Every proof rendered in `report.md` follows a **3-part format** (pointable Relate graph path, quantified metrics + exact examples, normative justification against `config/thresholds.json`).
 
-- **Deterministic mode (default offline, zero API key)**: runs all 4 Relate tools and generates a 100% reproducible report.
-- **LLM Agent mode (optional, zero extra pip dependencies)**: bounded OpenAI-compatible tool-calling loop (max 6 tool calls per cluster, `agent/llm_client.py`) with automatic fallback to deterministic mode on any API error:
-  - **Local LFM (Ollama / `llama-server`)**: `LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=lfm3 python -m agent.investigate ... --mode llm`
-  - **Gemini**: `GEMINI_API_KEY=... python -m agent.investigate ... --mode llm`
-  - **OpenAI / Groq**: `OPENAI_API_KEY=...` or `GROQ_API_KEY=...`
+- **Deterministic mode (default offline, zero API key)**: runs all 4 Relate tools, prints a clean plain-text executive summary to the terminal, and writes the full 3-part proof dossier to `report.md`.
+- **LLM Agent mode (optional, zero extra pip dependencies)**: bounded OpenAI-compatible tool-calling loop (max 6 tool calls per cluster, `agent/llm_client.py`) with an interactive CLI setup wizard (`agent/setup_wizard.py`, saves optionally to `.env` with `chmod 600`), and automatic fallback to deterministic mode on any API error or non-interactive terminal (`--no-prompt`).
+
+Both `python -m agent.investigate` and `python -m agent.benchmark` default to the committed 733-account store (`data/fake-movement.rl`, `data/verdicts.json`, `data/signals.jsonl`, `config/thresholds.json`), so every command below works as-is from the repo root (Linux, macOS, and Windows):
+
+```bash
+# Offline deterministic investigation (zero API key required)
+python -m agent.investigate --mode deterministic
+
+# Interactive LLM setup wizard (prompts provider, masked API key, optional .env save)
+python -m agent.investigate --mode llm
+# (or on Linux/macOS: ./run.sh --llm)
+
+# Google Gemini
+GEMINI_API_KEY="your-key" python -m agent.investigate --mode llm
+
+# OpenAI
+OPENAI_API_KEY="your-key" python -m agent.investigate --mode llm
+
+# Groq
+GROQ_API_KEY="your-key" python -m agent.investigate --mode llm
+
+# Local Ollama / llama-server (no API key required)
+LLM_BASE_URL="http://localhost:11434/v1" LLM_MODEL="lfm3" python -m agent.investigate --mode llm
+
+# Any OpenAI-compatible endpoint
+LLM_BASE_URL="https://api.example.com/v1" LLM_API_KEY="your-key" LLM_MODEL="your-model" \
+  python -m agent.investigate --mode llm
+```
 
 ## Benchmark (`agent/benchmark.py`)
 
 Deterministically evaluates multi-signal verdicts (`score >= alert_score`) against a naive single-signal baseline (`co_amplification` only) on `ground_truth.json` (never loaded into Relate or exposed to the agent). Metrics: **Innocent Decoys Falsely Flagged (Decoy FPR)** (with explicit fallback to global FPR when no decoy labels are present), Precision, Recall, F1, TP/FP/FN.
 
+```bash
+python -m agent.benchmark
+```
+
 ## Quick Demo and Tests
 
 ```bash
-# Run the investigative agent and benchmark on the standalone 12-account example dataset
+# Install dependencies
+pip install -r requirements.txt
+
+# Run full 733-account investigation + benchmark (deterministic offline by default)
+./run.sh
+
+# Run with interactive LLM setup wizard
+./run.sh --llm
+
+# Run on the compact 12-account example dataset
 ./run.sh --example
 
-# Run the full unit test suite (13/13)
+# Run the full unit test suite (18/18)
 python -m unittest discover -s tests -v
 
 # Serve the static 3D showcase site locally

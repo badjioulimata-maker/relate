@@ -161,11 +161,26 @@ def format_comparison_table(result: dict[str, Any]) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Deterministic benchmark: Relate multi-signal vs naive single-signal detector."
+        description=(
+            "Deterministic benchmark: Relate multi-signal vs naive single-signal detector. "
+            "Defaults target the committed 733-account corpus."
+        )
     )
-    parser.add_argument("--verdicts", required=True, help="Path to verdicts.json")
-    parser.add_argument("--signals", required=True, help="Path to signals.jsonl")
-    parser.add_argument("--ground-truth", required=True, help="Path to ground_truth.json")
+    parser.add_argument(
+        "--verdicts",
+        default="data/verdicts.json",
+        help="Path to verdicts.json (default: data/verdicts.json)",
+    )
+    parser.add_argument(
+        "--signals",
+        default="data/signals.jsonl",
+        help="Path to signals.jsonl (default: data/signals.jsonl)",
+    )
+    parser.add_argument(
+        "--ground-truth",
+        default="data/corpus/ground_truth.json",
+        help="Path to ground_truth.json (default: data/corpus/ground_truth.json)",
+    )
     parser.add_argument(
         "--thresholds",
         default="config/thresholds.json",

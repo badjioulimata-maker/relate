@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import textwrap
 from collections import defaultdict
 from dataclasses import asdict
 from pathlib import Path
@@ -32,6 +33,7 @@ from agent.llm_client import (
     resolve_llm_config,
 )
 from agent.models import AccountVerdict, ProofItem, SignalRecord, Thresholds
+from agent.setup_wizard import REPO_ROOT, is_interactive_stdin, load_dotenv, run_setup_wizard
 from agent.tools import TOOL_REGISTRY, run_tool
 
 _SYSTEM_PROMPT = (
@@ -39,11 +41,14 @@ _SYSTEM_PROMPT = (
     "in a Relate (Neo4j) social graph. You ONLY have 4 bounded Relate tools. "
     "Call the relevant tools to inspect propagation, follow structure, shared devices, "
     "and creation timeline, then write a concise factual analytical synthesis (4-6 sentences) "
-    "in English explaining how the cluster operates. NEVER invent account IDs, numbers, "
-    "timestamps, device IDs, or URLs: cite only exact facts returned by the tools. "
-    "Never claim a threshold is met or exceeded when exceeds_global_threshold is false; "
-    "distinguish clearly between POSTED (authored) and SHARED (amplified) using posts_authored; "
-    "cite only the 5 canonical signal names (co_amplification, sync_windows_24h, "
+    "in plain, readable English for a human judge explaining how the cluster operates. "
+    "NEVER invent account IDs, numbers, timestamps, device IDs, or URLs: cite only exact facts "
+    "returned by the tools. Never claim a threshold is met or exceeded when exceeds_global_threshold "
+    "is false (phrase it naturally, e.g. 'below the global threshold of 10 accounts/24h'). "
+    "NEVER mention internal JSON field names like exceeds_global_threshold or posts_authored, "
+    "and do NOT use Markdown formatting (no #, **, or backticks). "
+    "Distinguish clearly between POSTED (authored) and SHARED (amplified) using posts_authored, "
+    "and cite only the 5 canonical signal names (co_amplification, sync_windows_24h, "
     "shared_device, creation_burst, closed_community)."
 )
 
@@ -267,6 +272,15 @@ def investigate_cluster_llm(
     }
 
 
+def _strip_md(text: str) -> str:
+    """Remove inline Markdown syntax (` and **) for clean plain-text terminal output."""
+    return text.replace("**", "").replace("`", "")
+
+
+def _is_below_threshold_proof(proof: ProofItem) -> bool:
+    return proof.justification.lower().startswith("below threshold")
+
+
 def _format_proof_md(proof: ProofItem) -> list[str]:
     return [
         f"- **Signal**: `{proof.signal}` *(source: {proof.source})*",
@@ -274,6 +288,74 @@ def _format_proof_md(proof: ProofItem) -> list[str]:
         f"  - **Part 2 (Metrics & Facts)**: {proof.metrics_and_facts}",
         f"  - **Part 3 (Justification)**: {proof.justification}",
     ]
+
+
+def format_terminal_summary(
+    verdicts: list[AccountVerdict],
+    cluster_reports: list[dict[str, Any]],
+    thresholds: Thresholds,
+    db_path: str | Path | None,
+    graph_available: bool,
+    unavailable_reason: str | None,
+    mode_used: str,
+    out_path: str | Path,
+) -> str:
+    """Render a clean, plain-text terminal summary with no Markdown markers (#, **, `)."""
+    bar = "=" * 72
+    sub = "-" * 72
+    coordinated = [v for v in verdicts if v.is_coordinated]
+    db_status = "read-only" if graph_available else f"degraded: {unavailable_reason}"
+    lines = [
+        bar,
+        "RELATE INVESTIGATION SUMMARY",
+        bar,
+        f"Mode:       {mode_used}",
+        f"Database:   {db_path or 'not provided'} ({db_status})",
+        f"Accounts:   {len(coordinated)} coordinated flagged / {len(verdicts)} evaluated "
+        f"({len(cluster_reports)} cluster(s))",
+        f"Thresholds: alert_score>={thresholds.alert_score} | "
+        f"co_amp>={thresholds.co_amplification} | sync>={thresholds.sync_windows_24h} | "
+        f"device>={thresholds.shared_device} | burst>={thresholds.creation_burst} | "
+        f"community>={thresholds.closed_community}",
+    ]
+
+    for report in cluster_reports:
+        cid = report["cluster_id"]
+        members: list[AccountVerdict] = report["members"]
+        proofs: list[ProofItem] = report["proofs"]
+        primary_proofs = [p for p in proofs if not _is_below_threshold_proof(p)] or proofs
+        below_count = len(proofs) - len(primary_proofs)
+
+        lines.append("")
+        lines.append(f"CLUSTER: {cid} ({len(members)} accounts)")
+        lines.append(sub)
+
+        if report.get("llm_narrative"):
+            calls = ", ".join(report.get("tool_calls_made") or [])
+            lines.append(f"LLM Synthesis (tools: {calls}):")
+            wrapped = textwrap.fill(
+                _strip_md(report["llm_narrative"]),
+                width=70,
+                initial_indent="  ",
+                subsequent_indent="  ",
+            )
+            lines.append(wrapped)
+            lines.append("")
+
+        lines.append("Key Relate Proofs:")
+        for p in primary_proofs[:6]:
+            fact = _strip_md(p.metrics_and_facts)
+            lines.append(f"  [{p.signal}] {fact}")
+            lines.append(f"    Path: {p.graph_path}")
+        if len(primary_proofs) > 6:
+            lines.append(f"  (+ {len(primary_proofs) - 6} additional above-threshold proof(s) in report)")
+        if below_count > 0:
+            lines.append(f"  (+ {below_count} sub-threshold observation(s) archived in report)")
+
+    lines.append("")
+    lines.append(f"Full Markdown report written to: {out_path}")
+    lines.append(bar)
+    return "\n".join(lines)
 
 
 def _format_account_evidence(
@@ -373,15 +455,6 @@ def render_report(
 
         lines.append(f"### Cluster `{cid}` — {len(members)} accounts")
         lines.append("")
-        lines.append("| Account | Handle | Observed Role | Score | Triggered Signals |")
-        lines.append("| --- | --- | --- | ---: | --- |")
-        for m in members:
-            role = roles.get(m.account_id, "undetermined")
-            sigs_str = ", ".join(m.signals_triggered) if m.signals_triggered else "none"
-            lines.append(
-                f"| `{m.account_id}` | {m.handle or 'N/A'} | `{role}` | {m.score} | {sigs_str} |"
-            )
-        lines.append("")
 
         if report.get("llm_narrative"):
             calls = ", ".join(report.get("tool_calls_made") or [])
@@ -395,17 +468,44 @@ def render_report(
 
         lines.append("#### Structured Proofs (3-Part Format)")
         lines.append("")
-        if proofs:
-            for p in proofs:
+        primary_proofs = [p for p in proofs if not _is_below_threshold_proof(p)]
+        secondary_proofs = [p for p in proofs if _is_below_threshold_proof(p)]
+        if primary_proofs:
+            for p in primary_proofs:
                 lines.extend(_format_proof_md(p))
-        else:
+        elif not secondary_proofs:
             lines.append("- No graph or signal proof available for this cluster.")
+        lines.append("")
+
+        if secondary_proofs:
+            lines.append(
+                f"<details><summary>Sub-threshold graph observations ({len(secondary_proofs)})</summary>"
+            )
+            lines.append("")
+            for p in secondary_proofs:
+                lines.extend(_format_proof_md(p))
+            lines.append("")
+            lines.append("</details>")
+            lines.append("")
+
+        lines.append(f"<details><summary>Cluster accounts & per-account evidence ({len(members)} accounts)</summary>")
+        lines.append("")
+        lines.append("| Account | Handle | Observed Role | Score | Triggered Signals |")
+        lines.append("| --- | --- | --- | ---: | --- |")
+        for m in members:
+            role = roles.get(m.account_id, "undetermined")
+            sigs_str = ", ".join(m.signals_triggered) if m.signals_triggered else "none"
+            lines.append(
+                f"| `{m.account_id}` | {m.handle or 'N/A'} | `{role}` | {m.score} | {sigs_str} |"
+            )
         lines.append("")
 
         lines.append("#### Per-Account Evidence Details")
         lines.append("")
         for m in members:
             lines.append(_format_account_evidence(m, signals_by_account.get(m.account_id, [])))
+        lines.append("")
+        lines.append("</details>")
         lines.append("")
 
     return "\n".join(lines)
@@ -423,6 +523,9 @@ def run_investigation(
     llm_timeout: float | None = None,
     max_tool_calls: int = 6,
     llm_client: OpenAICompatibleClient | None = None,
+    no_prompt: bool = False,
+    env_path: str | Path | None = None,
+    print_summary: bool = False,
 ) -> str:
     """Run the full investigation workflow and write the Markdown report."""
     warnings_list: list[str] = []
@@ -456,12 +559,21 @@ def run_investigation(
                 active_llm = OpenAICompatibleClient(cfg)
                 mode_used = f"llm ({cfg.model})"
             elif mode == "llm":
-                warnings_list.append(
-                    "LLM mode requested but no LLM configuration detected "
-                    "(LLM_BASE_URL / GEMINI_API_KEY / OPENAI_API_KEY / GROQ_API_KEY); "
-                    "falling back automatically to deterministic mode."
-                )
-                mode_used = "deterministic (fallback from llm)"
+                if not no_prompt and is_interactive_stdin():
+                    wizard_cfg = run_setup_wizard(
+                        env_path=env_path,
+                        timeout=llm_timeout,
+                    )
+                    if wizard_cfg is not None:
+                        active_llm = OpenAICompatibleClient(wizard_cfg)
+                        mode_used = f"llm ({wizard_cfg.model})"
+                if active_llm is None:
+                    warnings_list.append(
+                        "LLM mode requested but no LLM configuration detected "
+                        "(LLM_BASE_URL / GEMINI_API_KEY / OPENAI_API_KEY / GROQ_API_KEY); "
+                        "falling back automatically to deterministic mode."
+                    )
+                    mode_used = "deterministic (fallback from llm)"
 
     reports: list[dict[str, Any]] = []
     with RelateGraphClient(db_path) as client:
@@ -516,13 +628,39 @@ def run_investigation(
     out_file = Path(out_path)
     out_file.parent.mkdir(parents=True, exist_ok=True)
     out_file.write_text(report, encoding="utf-8")
+    if print_summary:
+        print(
+            format_terminal_summary(
+                verdicts=verdicts,
+                cluster_reports=reports,
+                thresholds=thresholds,
+                db_path=db_path,
+                graph_available=graph_available,
+                unavailable_reason=unavailable_reason,
+                mode_used=mode_used,
+                out_path=out_file,
+            )
+        )
     return report
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Relate investigative agent (hidden coordination).")
-    parser.add_argument("--verdicts", required=True, help="Path to verdicts.json")
-    parser.add_argument("--signals", required=True, help="Path to signals.jsonl")
+    parser = argparse.ArgumentParser(
+        description=(
+            "Relate investigative agent (hidden coordination). "
+            "Defaults target the committed 733-account corpus (data/fake-movement.rl)."
+        )
+    )
+    parser.add_argument(
+        "--verdicts",
+        default="data/verdicts.json",
+        help="Path to verdicts.json (default: data/verdicts.json)",
+    )
+    parser.add_argument(
+        "--signals",
+        default="data/signals.jsonl",
+        help="Path to signals.jsonl (default: data/signals.jsonl)",
+    )
     parser.add_argument(
         "--thresholds",
         default="config/thresholds.json",
@@ -530,10 +668,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--db",
-        default=None,
-        help="Optional path to Relate .rl database (read-only). Falls back to signals if omitted.",
+        default="data/fake-movement.rl",
+        help="Path to Relate .rl database (read-only, default: data/fake-movement.rl; pass 'none' for signals-only fallback)",
     )
-    parser.add_argument("--out", default="report.md", help="Output Markdown report path")
+    parser.add_argument(
+        "--out",
+        default="report.md",
+        help="Output Markdown report path (default: report.md)",
+    )
     parser.add_argument(
         "--mode",
         choices=("auto", "deterministic", "llm"),
@@ -554,21 +696,32 @@ def main(argv: list[str] | None = None) -> int:
         default=6,
         help="Maximum Relate tool calls per cluster in LLM mode (default: 6)",
     )
+    parser.add_argument(
+        "--no-prompt",
+        action="store_true",
+        help="Never prompt interactively for LLM configuration; fall back to deterministic mode.",
+    )
     args = parser.parse_args(argv)
+
+    env_file = REPO_ROOT / ".env"
+    load_dotenv(env_file)
+    resolved_db = None if args.db in (None, "", "none", "None") else args.db
 
     run_investigation(
         verdicts_path=args.verdicts,
         signals_path=args.signals,
         thresholds_path=args.thresholds,
-        db_path=args.db,
+        db_path=resolved_db,
         out_path=args.out,
         mode=args.mode,
         llm_base_url=args.llm_base_url,
         llm_model=args.llm_model,
         llm_timeout=args.llm_timeout,
         max_tool_calls=args.max_tool_calls,
+        no_prompt=args.no_prompt,
+        env_path=env_file,
+        print_summary=True,
     )
-    print(f"Report written: {args.out}")
     return 0
 
 

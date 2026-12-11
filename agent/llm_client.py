@@ -15,6 +15,15 @@ from typing import Any
 
 from agent.tools import TOOL_REGISTRY
 
+DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
+DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
+DEFAULT_GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_OLLAMA_BASE_URL = "http://localhost:11434/v1"
+DEFAULT_OLLAMA_MODEL = "lfm"
+
 
 class LLMClientError(RuntimeError):
     """Raised when an LLM API call fails (network, HTTP, timeout, or bad JSON)."""
@@ -86,7 +95,7 @@ def resolve_llm_config(
         resolved_key = env_key or ("local" if is_local else "")
         if not resolved_key and not is_local:
             return None
-        resolved_model = env_model or ("lfm" if is_local else "gpt-4o-mini")
+        resolved_model = env_model or (DEFAULT_OLLAMA_MODEL if is_local else DEFAULT_OPENAI_MODEL)
         return LLMConfig(
             base_url=env_base.rstrip("/"),
             api_key=resolved_key,
@@ -99,9 +108,9 @@ def resolve_llm_config(
     gemini_key = os.getenv("GEMINI_API_KEY")
     if gemini_key:
         return LLMConfig(
-            base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+            base_url=DEFAULT_GEMINI_BASE_URL,
             api_key=gemini_key,
-            model=env_model or "gemini-3.5-flash-lite",
+            model=env_model or DEFAULT_GEMINI_MODEL,
             timeout=_resolve_timeout(timeout, 45.0),
             temperature=0.0,
             max_tokens=_resolve_max_tokens(),
@@ -110,9 +119,9 @@ def resolve_llm_config(
     openai_key = os.getenv("OPENAI_API_KEY")
     if openai_key:
         return LLMConfig(
-            base_url="https://api.openai.com/v1",
+            base_url=DEFAULT_OPENAI_BASE_URL,
             api_key=openai_key,
-            model=env_model or "gpt-4o-mini",
+            model=env_model or DEFAULT_OPENAI_MODEL,
             timeout=_resolve_timeout(timeout, 45.0),
             temperature=0.0,
             max_tokens=_resolve_max_tokens(),
@@ -121,9 +130,9 @@ def resolve_llm_config(
     groq_key = os.getenv("GROQ_API_KEY")
     if groq_key:
         return LLMConfig(
-            base_url="https://api.groq.com/openai/v1",
+            base_url=DEFAULT_GROQ_BASE_URL,
             api_key=groq_key,
-            model=env_model or "llama-3.3-70b-versatile",
+            model=env_model or DEFAULT_GROQ_MODEL,
             timeout=_resolve_timeout(timeout, 45.0),
             temperature=0.0,
             max_tokens=_resolve_max_tokens(),
