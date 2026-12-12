@@ -1,3 +1,5 @@
+<p align="center"><img src="logo.png" width="160" alt="TrendBuster logo — green and red eye mark"></p>
+
 # TrendBuster
 
 **TrendBuster**: detecting hidden online coordination.
@@ -16,6 +18,16 @@ at the same time, in the same way.
 Watch the 2-minute demo: https://youtu.be/3I9W5bIBus0
 
 Live demo: https://badjioulimata-maker.github.io/relate/site
+
+## Screenshots
+
+![TrendBuster home — 733 accounts, 73 coordinated, 60 decoys](docs/screenshots/home.jpg)
+
+![Results panel — 68 / 73 coordinated accounts detected, 100% precision, 93.2% recall](docs/screenshots/results.jpg)
+
+![3D graph — coordinated clusters A and B](docs/screenshots/clusters.jpg)
+
+![Suspect profile — @c0620, Cluster A, 100% coordinated neighbours](docs/screenshots/suspect.jpg)
 
 **Architecture at a glance:** deterministic multi-signal detection directly on the Relate graph guarantees 100% reproducibility, paired with an investigative LLM agent bounded to 4 read-only Cypher tools to assemble 3-part graph proofs and produce the final dossier.
 
