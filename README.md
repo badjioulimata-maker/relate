@@ -65,11 +65,43 @@ ORDER BY shared_links DESC
 
 ## MCP server
 
-TrendBuster ships a zero-dependency MCP server (JSON-RPC 2.0 over stdio) exposing six bounded, read-only forensic tools over `data/fake-movement.rl` for Claude Desktop, Cursor, Antigravity, Gemini CLI, or any MCP-compatible client: `list_detected_clusters`, `inspect_account`, and the four `inspect_*` tools above. Read-only access, zero free-form Cypher execution, and it never reads or exposes `ground_truth.json`.
+TrendBuster ships a zero-dependency MCP server (JSON-RPC 2.0 over stdio, protocol 2024-11-05) so any MCP-compatible client — Claude Desktop, Cursor, Antigravity, Gemini CLI — can investigate the graph conversationally, through the same bounded tools as the built-in agent.
+
+Six read-only forensic tools over `data/fake-movement.rl`:
+
+| Tool | What it answers |
+|---|---|
+| `list_detected_clusters` | Which coordinated clusters were detected, including cross-cluster bridges and shared campaign links |
+| `inspect_account` | One account in detail: handle, creation date, activity counts, shared devices, triggered signals (by id, e.g. `c0601`, or handle) |
+| `inspect_cluster_propagation` | Who posted vs who amplified, exact share timestamps and deltas, targeted links and hashtags |
+| `inspect_follow_structure` | Internal vs external follow edges and density: closed clique or hidden coordination? |
+| `inspect_shared_devices` | Devices shared by cluster accounts, and any co-users outside the cluster |
+| `inspect_creation_timeline` | Account creation span and peak 24-hour creation bursts |
+
+Guarantees: read-only access to Relate, zero free-form Cypher execution — the model can only call these six bounded tools — and the server never reads or exposes `ground_truth.json`, so an MCP client cannot cheat its way to the labels.
+
+Start it directly:
 
 ```sh
 python -m agent.mcp_server
+python -m agent.mcp_server --db data/fake-movement.rl --verdicts data/verdicts.json --signals data/signals.jsonl --thresholds config/thresholds.json
 ```
+
+Or register it in your MCP client config:
+
+```json
+{
+  "mcpServers": {
+    "trendbuster": {
+      "command": "python",
+      "args": ["-m", "agent.mcp_server"],
+      "cwd": "/path/to/TrendBuster"
+    }
+  }
+}
+```
+
+Then ask your client things like: "List the detected clusters", "Inspect account @flash_info_01", "Which devices does this cluster share, and who else uses them?"
 
 ## Setup and run
 
