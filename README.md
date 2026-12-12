@@ -9,6 +9,14 @@ at the same time, in the same way.
 
 > In a table, they are 300 normal accounts; in a graph, they are a single hand.
 
+## Demo video
+
+[![TrendBuster — demo video](https://img.youtube.com/vi/3I9W5bIBus0/0.jpg)](https://youtu.be/3I9W5bIBus0)
+
+Watch the 2-minute demo: https://youtu.be/3I9W5bIBus0
+
+Live demo: https://badjioulimata-maker.github.io/relate/site
+
 **Architecture at a glance:** deterministic multi-signal detection directly on the Relate graph guarantees 100% reproducibility, paired with an investigative LLM agent bounded to 4 read-only Cypher tools to assemble 3-part graph proofs and produce the final dossier.
 
 ## How we use Relate, and why
@@ -60,7 +68,7 @@ shared narrative with 0 shared devices, plus 60 innocent decoys).
 against `config/thresholds.json`, and `./run.sh` runs the investigative
 agent (`report.md`) and deterministic benchmark.
 
-## Current status (10 Dec 2026)
+## Current status (12 Dec 2026)
 
 Verified on the frozen bridge corpus (733 accounts, clean-clone tested):
 
@@ -77,9 +85,9 @@ Verified on the frozen bridge corpus (733 accounts, clean-clone tested):
 | True Positives (TP) / False Positives (FP) / False Negatives (FN) | 68 / 25 / 5 | 68 / 0 / 5 |
 
 - **Tests**: 21/21 pass (`unittest` and `pytest`, verified from a fresh clean clone).
-- **Showcase site (`site/`)**: static 8-scene 3D montage in English (`site/index.html`, Three.js + D3) covering the 733-account corpus and 5-signal benchmark (`python3 -m http.server 8080 --directory site`).
+- **Showcase site (`site/`)**: interactive 3D Explorer & Investigation in English (`site/index.html`, Three.js + D3) — editorial home, animated 4-step investigation, Results panel, and an explorable 3D graph covering the 733-account corpus and 5-signal benchmark (`python3 -m http.server 8080 --directory site`).
 
-Still pending: demo video and Devpost submission.
+Demo video: published 12 Dec 2026 (2:00, https://youtu.be/3I9W5bIBus0). Devpost submission due 12 Dec 2026, 02:00 Dakar.
 
 ## Data model
 
