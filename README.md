@@ -1,4 +1,4 @@
-# relate
+# TrendBuster
 
 **TrendBuster**: detecting hidden online coordination.
 
