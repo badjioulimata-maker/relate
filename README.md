@@ -55,6 +55,14 @@ python -m http.server 8000 --directory site
 
 Then open http://localhost:8000 for the showcase site.
 
+Or run the full investigation and benchmark in one command:
+
+```sh
+./run.sh                  # 733-account investigation + benchmark (LLM if configured, else offline deterministic)
+./run.sh --deterministic  # strictly offline, no API key needed
+./run.sh --example        # standalone 12-account example
+```
+
 ## Where data lives
 
 - `data/fake-movement.rl` — the Relate graph store, committed to this repository
